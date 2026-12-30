@@ -6,7 +6,7 @@
 
 ## Executive summary
 
-The repository contains a Node.js/TypeScript Fastify API under `backend/`, a Flutter CI workflow, and a Render Blueprint. The live Render service configuration does not match the checked-in Blueprint. The latest three deploy records returned by Render are failed states; no successful deploy was present in that returned page. The live health endpoint could not be independently reached through the available web retrieval path, so current HTTP health remains unverified.
+The repository contains a Node.js/TypeScript Fastify API under `backend/`, Flutter CI, and a separate backend CI workflow. The live Render service configuration does not match the checked-in Blueprint. The latest three deploy records returned by Render are failed states; no successful deploy was present in that returned page. The live HTTP health endpoint could not be independently verified.
 
 ## Findings
 
@@ -15,7 +15,7 @@ The repository contains a Node.js/TypeScript Fastify API under `backend/`, a Flu
 - Checked-in `render.yaml` declares a Docker web service, `rootDir: backend`, Dockerfile `./Dockerfile`, and health check `/health`.
 - Render's live service record reports a Node runtime, empty root directory, Node build/start commands, and an empty health-check path.
 - Both point to the same GitHub repository and `main` branch; live auto-deploy is enabled.
-- This is a material drift: the Blueprint is not a reliable description of the currently configured service. Do not apply a Blueprint sync until the intended runtime and commands are confirmed.
+- This is material drift. Do not apply a Blueprint sync until the intended runtime and commands are confirmed.
 
 ### P1 — Recent deploy records show failures
 
@@ -24,18 +24,19 @@ Render returned these latest records:
 - `dep-dajrienqj5pc73eqo9l0`: `build_failed` (2026-09-14).
 - `dep-dajrgie7bikc73d80vcg`: `build_failed` (2026-09-14).
 
-The deploy detail responses did not include failure diagnostics. The application request-log query returned no logs for its queried window. Current service health therefore remains unverified; do not infer that the service is down solely from old failed deploy records.
+Deploy detail responses did not include failure diagnostics. The application request-log query returned no logs for its queried window. Current service health remains unverified; do not infer that the service is down solely from these historical failed deploy records.
 
-### P2 — CI currently validates Flutter, not the backend
+### P2 — Backend CI exists, but its dependency-install step is unsafe/noisy
 
-`.github/workflows/ci.yml` is named `Flutter CI`. It runs Flutter dependency resolution, Dart formatting, Flutter analysis/tests, and a debug Android APK build. It does not run the backend's npm scripts.
+The repository already has `.github/workflows/backend-ci.yml` on `main`. It runs Prisma generation, TypeScript typecheck, backend tests, and build. Therefore the earlier claim that no backend CI exists was incorrect; this section supersedes that earlier observation.
 
-The backend package defines:
-- `npm run typecheck`
-- `npm test`
-- `npm run build`
+Issues in the original workflow:
+- It runs `npm install --package-lock-only` before `npm ci`, which can rewrite the lockfile in the CI workspace and is unnecessary when a committed lockfile is available.
+- It does not configure npm dependency caching.
+- It does not explicitly set the Node.js setup cache key to `backend/package-lock.json`.
+- It has no explicit least-privilege workflow permissions block.
 
-A backend-specific CI job should be proposed after the lockfile and install workflow are checked. Keep it branch/PR scoped and avoid deployment steps.
+A safer revision was committed only to `agent/ai-development-foundation`: remove lockfile mutation, use `npm ci`, enable lockfile-keyed npm caching, set `contents: read`, and retain typecheck/test/build validation. It also adds a push trigger for the development branch. This revision has been fetched back and verified, but no successful Actions run has yet been observed.
 
 ### P2 — Health and readiness endpoints exist in source
 
@@ -56,11 +57,11 @@ The branch `agent/decision-engine-v7` contains the V7 decision-agent route. It v
 ## Recommended next steps (not executed)
 
 1. Confirm the intended Render runtime: Docker Blueprint or the currently configured native Node service.
-2. Retrieve the failed deploy build logs and identify the exact failure before changing configuration.
+2. Retrieve failed deploy build logs and identify the exact failure before changing configuration.
 3. Verify the currently deployed commit and test `/health` from a trusted runtime path.
-4. Add backend CI for typecheck, tests, and build on pull requests; keep deploys separate.
+4. Observe the revised backend CI run and fix any failures in a separate scoped commit.
 5. Review Prisma migration execution and recovery policy before any production release.
-6. Create a narrowly scoped PR for the agreed corrections. Production merge/deploy remains subject to founder approval.
+6. Create a narrowly scoped PR for agreed corrections. Production merge/deploy remains subject to founder approval.
 
 ## Audit boundary
 
