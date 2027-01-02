@@ -5,6 +5,7 @@ import 'auth/auth_session_controller.dart';
 import 'localization/app_strings.dart';
 import 'services/app_api.dart';
 import 'services/store_ready_api.dart';
+import 'presentation/group_decision_page.dart';
 
 const _ink = Color(0xFF070A16);
 const _panel = Color(0xFF101426);
@@ -206,6 +207,7 @@ class _LocalizedStoreReadyProductionAppState
         strings: _s,
       ),
       _FavoritesPage(appApi: _appApi, storeApi: _storeApi, strings: _s),
+      GroupDecisionPage(api: _appApi),
       _AccountPage(
         controller: widget.controller,
         strings: _s,
@@ -272,6 +274,10 @@ class _LocalizedStoreReadyProductionAppState
               NavigationDestination(
                 icon: const Icon(Icons.favorite_border),
                 label: _s.t('favorites'),
+              ),
+              NavigationDestination(
+                icon: const Icon(Icons.groups_outlined),
+                label: 'Grup Kararı',
               ),
               NavigationDestination(
                 icon: const Icon(Icons.person_outline),
