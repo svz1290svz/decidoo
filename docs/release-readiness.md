@@ -21,7 +21,7 @@ A release candidate is accepted only when all of the following pass:
 - Secret scan/release preflight
 - Store metadata and privacy-policy presence checks
 
-A Git tag matching `v*` is treated as a production release and MUST have a real HTTPS `PRODUCTION_API_BASE_URL`. Placeholder `.invalid` addresses are rejected. Pull-request artifacts are validation/demo artifacts and must never be submitted to an app store as production builds.
+A Git tag matching `v*` is treated as a production release and MUST have a real HTTPS `PRODUCTION_API_BASE_URL`. Placeholder `.invalid` addresses are rejected. Pull-request artifacts connect to the live Decidoo API with demo fallback disabled, but use validation signing and are not production store builds. Never submit them to an app store.
 
 ## Google Play Console configuration
 
@@ -95,17 +95,29 @@ These must never be committed to GitHub:
 
 ### Android
 
-- production upload keystore
-- keystore password
-- key alias and key password
+Configure these GitHub Actions repository secrets before creating a production tag:
+
+- `ANDROID_KEYSTORE_BASE64`: base64-encoded production upload keystore file
+- `ANDROID_KEYSTORE_PASSWORD`
+- `ANDROID_KEY_ALIAS`
+- `ANDROID_KEY_PASSWORD`
+
+The release workflow uses the upload keystore for tagged production builds and fails closed if any secret is missing. Pull-request validation builds continue to use the debug signing key and are not store artifacts. Keep a separate secure backup of the upload keystore; losing it can block future app updates.
+
 - Google Play service-account credentials if automated upload is enabled
 
 ### Apple
 
-- Apple Developer Team ID
-- App Store Connect issuer ID and key ID
-- App Store Connect API private key
-- distribution certificate/provisioning credentials as applicable
+Configure these GitHub Actions repository secrets before creating a production tag:
+
+- `IOS_DISTRIBUTION_CERTIFICATE_BASE64`: base64-encoded Apple Distribution .p12 certificate
+- `IOS_DISTRIBUTION_CERTIFICATE_PASSWORD`
+- `IOS_PROVISIONING_PROFILE_BASE64`: base64-encoded App Store distribution provisioning profile for `com.decidoo.decidoo`
+- `IOS_TEAM_ID`
+
+The tagged workflow installs the certificate/profile, performs manual App Store signing and exports an `.ipa`. Keep the certificate and profile backups secure. The unsigned iOS artifact produced for pull-request validation is not an App Store package.
+
+An App Store Connect API key is needed only if automating the upload to App Store Connect; it is not needed merely to build the signed IPA.
 
 ## Visual and legal assets requiring account-owner approval
 
@@ -120,7 +132,7 @@ These must never be committed to GitHub:
 
 1. Deploy the production backend and database.
 2. Publish the privacy policy and support page at stable HTTPS URLs.
-3. Set repository variable `PRODUCTION_API_BASE_URL` to the real production HTTPS API.
+3. The release workflow defaults `PRODUCTION_API_BASE_URL` to `https://decidoo-api.onrender.com`; set the repository variable only if the production API domain changes.
 4. Configure Firebase/APNs, email, signing and remaining production secrets.
 5. Run backend smoke tests against the production/staging environment.
 6. Create a tagged release only after the production API health/readiness endpoints pass.

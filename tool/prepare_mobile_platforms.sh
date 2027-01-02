@@ -14,7 +14,8 @@ if manifest.exists():
     if fine not in text:
         marker = '<manifest xmlns:android="http://schemas.android.com/apk/res/android">'
         text = text.replace(marker, marker + '\n    ' + fine + '\n    ' + coarse)
-        manifest.write_text(text)
+    text = text.replace('android:label="decidoo"', 'android:label="Decidoo"')
+    manifest.write_text(text)
 
 plist = Path('ios/Runner/Info.plist')
 if plist.exists():
@@ -23,7 +24,13 @@ if plist.exists():
     if key not in text:
         addition = '\t<key>NSLocationWhenInUseUsageDescription</key>\n\t<string>Yakındaki restoranları ve yemekleri önermek için konumunuz kullanılır.</string>\n'
         text = text.replace('</dict>', addition + '</dict>')
-        plist.write_text(text)
+    display_key = '<key>CFBundleDisplayName</key>'
+    if display_key in text:
+        import re
+        text = re.sub(r'<key>CFBundleDisplayName</key>\s*<string>.*?</string>', display_key + '\n\t<string>Decidoo</string>', text, count=1)
+    else:
+        text = text.replace('</dict>', display_key + '\n\t<string>Decidoo</string>\n</dict>')
+    plist.write_text(text)
 
 podfile = Path('ios/Podfile')
 if podfile.exists():

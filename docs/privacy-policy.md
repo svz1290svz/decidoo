@@ -1,6 +1,6 @@
 # Decidoo Privacy Policy
 
-**Effective date:** August 8, 2026
+**Effective date:** January 2, 2027
 
 Decidoo helps people decide what to eat and discover restaurants. This policy describes the data practices of the production mobile application and supporting Decidoo services.
 
@@ -10,6 +10,8 @@ Depending on the features you use, Decidoo may process:
 
 - account information such as email address, display name, preferred language and authentication/session records;
 - food preferences, budget and distance preferences, favorites, recommendation history and interaction signals used to personalize results;
+- group decision membership, shared food preferences, votes and invitation-code activity when you use the group decision feature; group preferences are visible to members of that specific group;
+- optional allergen information and health-related dietary restrictions (such as medically motivated gluten-free or lactose-free settings) entered for group recommendations. These may reveal health-related information and are shared with the group only after a separate explicit consent action; declared restrictions are used as strict recommendation exclusions;
 - restaurant information submitted by restaurant owners or staff;
 - device push-notification tokens and related device metadata when notifications are enabled;
 - approximate or precise location when you explicitly grant location permission, for nearby restaurant and distance-based recommendations;
@@ -19,7 +21,7 @@ Decidoo does not require location permission for the application to remain usabl
 
 ## How data is used
 
-Data is used to provide authentication, recommendations, favorites, personalization, restaurant management, notifications, security, fraud/abuse prevention, service reliability and user-requested privacy operations.
+Data is used to provide authentication, recommendations, favorites, personalization, group decisions and voting, restaurant management, notifications, security, fraud/abuse prevention, service reliability and user-requested privacy operations.
 
 Sponsored recommendations, when enabled, must be labelled. Personalization and marketing-related processing must respect the consent choices exposed by the service.
 
@@ -39,7 +41,7 @@ Account and personalization data is retained while an account is active or as re
 
 ## Access, correction and deletion
 
-Authenticated users can submit privacy requests through the Decidoo service. The application supports account deletion. When account deletion is confirmed, Decidoo removes the user account, active authentication/session data, personal preference/favorite records and registered push devices according to the database deletion rules, while audit records are de-identified and legitimate restaurant business records may remain without the deleted user's membership.
+Authenticated users can submit privacy requests through the Decidoo service. Group members can leave a group; leaving removes their group membership, shared preference record and vote. Group invitation codes are intended only for people the group owner chooses to invite. The application supports account deletion. When account deletion is confirmed, Decidoo removes the user account, active authentication/session data, personal preference/favorite records and registered push devices according to the database deletion rules, while audit records are de-identified and legitimate restaurant business records may remain without the deleted user's membership.
 
 Some records may be retained where required by law, fraud prevention, dispute resolution or other legitimate legal obligations.
 

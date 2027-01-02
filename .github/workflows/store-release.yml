@@ -22,7 +22,7 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  PRODUCTION_API_BASE_URL: ${{ vars.PRODUCTION_API_BASE_URL }}
+  PRODUCTION_API_BASE_URL: ${{ vars.PRODUCTION_API_BASE_URL || 'https://decidoo-api.onrender.com' }}
   ERROR_REPORT_URL: ${{ vars.ERROR_REPORT_URL }}
 
 jobs:
@@ -69,6 +69,28 @@ jobs:
       - name: Generate Android project and permissions
         run: bash tool/prepare_mobile_platforms.sh
       - run: flutter pub get
+      - name: Configure conditional Android signing
+        run: python3 tool/configure_android_signing.py
+      - name: Prepare production upload signing
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          for name in ANDROID_KEYSTORE_BASE64 ANDROID_KEYSTORE_PASSWORD ANDROID_KEY_ALIAS ANDROID_KEY_PASSWORD; do
+            [[ -n "${!name:-}" ]] || { echo "::error::Missing required GitHub Actions secret: $name"; exit 1; }
+          done
+          echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/decidoo-upload-key.jks"
+          test -s "$RUNNER_TEMP/decidoo-upload-key.jks"
+          {
+            printf 'storeFile=%s\n' "$RUNNER_TEMP/decidoo-upload-key.jks"
+            printf 'storePassword=%s\n' "$ANDROID_KEYSTORE_PASSWORD"
+            printf 'keyAlias=%s\n' "$ANDROID_KEY_ALIAS"
+            printf 'keyPassword=%s\n' "$ANDROID_KEY_PASSWORD"
+          } > android/key.properties
       - name: Resolve build configuration
         run: |
           VERSION_LINE=$(awk '/^version:/{print $2}' pubspec.yaml)
@@ -80,10 +102,10 @@ jobs:
             echo "ALLOW_DEMO=false" >> "$GITHUB_ENV"
             echo "ARTIFACT_NAME=decidoo-android-production" >> "$GITHUB_ENV"
           else
-            echo "API_BASE_URL=https://api.decidoo.invalid" >> "$GITHUB_ENV"
+            echo "API_BASE_URL=https://decidoo-api.onrender.com" >> "$GITHUB_ENV"
             echo "APP_ENV=staging" >> "$GITHUB_ENV"
-            echo "ALLOW_DEMO=true" >> "$GITHUB_ENV"
-            echo "ARTIFACT_NAME=decidoo-android-validation-demo" >> "$GITHUB_ENV"
+            echo "ALLOW_DEMO=false" >> "$GITHUB_ENV"
+            echo "ARTIFACT_NAME=decidoo-android-live-api-validation" >> "$GITHUB_ENV"
           fi
       - name: Build release AAB
         run: >-
@@ -138,12 +160,88 @@ jobs:
             echo "ALLOW_DEMO=false" >> "$GITHUB_ENV"
             echo "ARTIFACT_NAME=decidoo-ios-production-unsigned" >> "$GITHUB_ENV"
           else
-            echo "API_BASE_URL=https://api.decidoo.invalid" >> "$GITHUB_ENV"
+            echo "API_BASE_URL=https://decidoo-api.onrender.com" >> "$GITHUB_ENV"
             echo "APP_ENV=staging" >> "$GITHUB_ENV"
-            echo "ALLOW_DEMO=true" >> "$GITHUB_ENV"
-            echo "ARTIFACT_NAME=decidoo-ios-validation-demo" >> "$GITHUB_ENV"
+            echo "ALLOW_DEMO=false" >> "$GITHUB_ENV"
+            echo "ARTIFACT_NAME=decidoo-ios-live-api-validation-unsigned" >> "$GITHUB_ENV"
           fi
-      - name: Build iOS release without signing
+      - name: Install Apple distribution signing credentials
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          IOS_DISTRIBUTION_CERTIFICATE_BASE64: ${{ secrets.IOS_DISTRIBUTION_CERTIFICATE_BASE64 }}
+          IOS_DISTRIBUTION_CERTIFICATE_PASSWORD: ${{ secrets.IOS_DISTRIBUTION_CERTIFICATE_PASSWORD }}
+          IOS_PROVISIONING_PROFILE_BASE64: ${{ secrets.IOS_PROVISIONING_PROFILE_BASE64 }}
+          IOS_TEAM_ID: ${{ secrets.IOS_TEAM_ID }}
+        run: |
+          set -euo pipefail
+          for name in IOS_DISTRIBUTION_CERTIFICATE_BASE64 IOS_DISTRIBUTION_CERTIFICATE_PASSWORD IOS_PROVISIONING_PROFILE_BASE64 IOS_TEAM_ID; do
+            [[ -n "${!name:-}" ]] || { echo "::error::Missing required GitHub Actions secret: $name"; exit 1; }
+          done
+          KEYCHAIN_PASSWORD="$(openssl rand -base64 24)"
+          security create-keychain -p "$KEYCHAIN_PASSWORD" "$RUNNER_TEMP/decidoo-build.keychain"
+          security set-keychain-settings -lut 21600 "$RUNNER_TEMP/decidoo-build.keychain"
+          security unlock-keychain -p "$KEYCHAIN_PASSWORD" "$RUNNER_TEMP/decidoo-build.keychain"
+          echo "$IOS_DISTRIBUTION_CERTIFICATE_BASE64" | base64 --decode > "$RUNNER_TEMP/decidoo-distribution.p12"
+          security import "$RUNNER_TEMP/decidoo-distribution.p12" -k "$RUNNER_TEMP/decidoo-build.keychain" -P "$IOS_DISTRIBUTION_CERTIFICATE_PASSWORD" -T /usr/bin/codesign
+          security set-key-partition-list -S apple-tool:,apple: -s -k "$KEYCHAIN_PASSWORD" "$RUNNER_TEMP/decidoo-build.keychain"
+          security list-keychains -d user -s "$RUNNER_TEMP/decidoo-build.keychain" login.keychain-db
+          echo "$IOS_PROVISIONING_PROFILE_BASE64" | base64 --decode > "$RUNNER_TEMP/decidoo.mobileprovision"
+          security cms -D -i "$RUNNER_TEMP/decidoo.mobileprovision" > "$RUNNER_TEMP/decidoo-profile.plist"
+          PROFILE_UUID=$(/usr/libexec/PlistBuddy -c 'Print UUID' "$RUNNER_TEMP/decidoo-profile.plist")
+          PROFILE_NAME=$(/usr/libexec/PlistBuddy -c 'Print Name' "$RUNNER_TEMP/decidoo-profile.plist")
+          echo "PROFILE_NAME=$PROFILE_NAME" >> "$GITHUB_ENV"
+          mkdir -p "$HOME/Library/MobileDevice/Provisioning Profiles"
+          cp "$RUNNER_TEMP/decidoo.mobileprovision" "$HOME/Library/MobileDevice/Provisioning Profiles/$PROFILE_UUID.mobileprovision"
+          python3 - <<'PY'
+          import os, plistlib
+          from pathlib import Path
+          profile = os.environ["PROFILE_NAME"]
+          team = os.environ["IOS_TEAM_ID"]
+          bundle = "com.decidoo.decidoo"
+          options = {
+              "method": "app-store-connect",
+              "destination": "export",
+              "signingStyle": "manual",
+              "teamID": team,
+              "signingCertificate": "Apple Distribution",
+              "provisioningProfiles": {bundle: profile},
+              "uploadSymbols": True,
+              "stripSwiftSymbols": True,
+          }
+          Path(os.environ["RUNNER_TEMP"], "ExportOptions.plist").write_bytes(plistlib.dumps(options))
+          PY
+      - name: Configure iOS manual signing
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          IOS_TEAM_ID: ${{ secrets.IOS_TEAM_ID }}
+        run: |
+          python3 - <<'PY'
+          import os, re
+          from pathlib import Path
+          path = Path("ios/Runner.xcodeproj/project.pbxproj")
+          text = path.read_text()
+          text = re.sub(r'CODE_SIGN_STYLE = Automatic;', 'CODE_SIGN_STYLE = Manual;', text)
+          text = re.sub(r'CODE_SIGN_IDENTITY = "iPhone Developer";', 'CODE_SIGN_IDENTITY = "Apple Distribution";', text)
+          text = re.sub(r'CODE_SIGN_IDENTITY = "Apple Development";', 'CODE_SIGN_IDENTITY = "Apple Distribution";', text)
+          text = re.sub(r'PROVISIONING_PROFILE_SPECIFIER = "";', f'PROVISIONING_PROFILE_SPECIFIER = "{os.environ["PROFILE_NAME"]}";', text)
+          text = re.sub(r'DEVELOPMENT_TEAM = [A-Z0-9]*;', f'DEVELOPMENT_TEAM = {os.environ["IOS_TEAM_ID"]};', text)
+          path.write_text(text)
+          PY
+      - name: Build signed App Store IPA
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: |
+          set -o pipefail
+          flutter build ipa --release \
+            --build-name="$BUILD_NAME" \
+            --build-number="$BUILD_NUMBER" \
+            --export-options-plist="$RUNNER_TEMP/ExportOptions.plist" \
+            --dart-define=API_BASE_URL="$API_BASE_URL" \
+            --dart-define=APP_ENV="$APP_ENV" \
+            --dart-define=ALLOW_DEMO="$ALLOW_DEMO" \
+            --dart-define=ERROR_REPORT_URL="$ERROR_REPORT_URL" \
+            2>&1 | tee ios-build.log
+      - name: Build unsigned iOS validation app
+        if: "!startsWith(github.ref, 'refs/tags/v')"
         run: |
           set -o pipefail
           flutter build ios --release --no-codesign \
@@ -162,8 +260,18 @@ jobs:
           path: ios-build.log
           retention-days: 7
       - name: Archive unsigned app bundle
+        if: "!startsWith(github.ref, 'refs/tags/v')"
         run: ditto -c -k --sequesterRsrc --keepParent build/ios/iphoneos/Runner.app decidoo-ios-unsigned.zip
-      - uses: actions/upload-artifact@v4
+      - name: Upload signed iOS IPA
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: actions/upload-artifact@v4
+        with:
+          name: decidoo-ios-production-ipa
+          path: build/ios/ipa/*.ipa
+          retention-days: 14
+      - name: Upload unsigned iOS validation app
+        if: "!startsWith(github.ref, 'refs/tags/v')"
+        uses: actions/upload-artifact@v4
         with:
           name: ${{ env.ARTIFACT_NAME }}
           path: decidoo-ios-unsigned.zip

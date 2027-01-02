@@ -61,6 +61,7 @@ enum ConsentType {
   MARKETING_EMAIL
   MARKETING_PUSH
   LOCATION_PROCESSING
+  GROUP_HEALTH_DATA
 }
 
 enum DataRequestType {
@@ -118,6 +119,13 @@ enum LedgerEntryType {
   ADJUSTMENT
 }
 
+enum DecisionGroupStatus {
+  OPEN
+  VOTING
+  COMPLETED
+  CANCELLED
+}
+
 model User {
   id                String        @id @default(cuid())
   email             String?       @unique
@@ -139,6 +147,8 @@ model User {
   favorites          Favorite[]
   sessions           RecommendationSession[]
   recommendationLogs RecommendationLog[]
+  decisionGroupsOwned DecisionGroup[] @relation("DecisionGroupOwner")
+  decisionGroupMemberships DecisionGroupMember[]
   consentLogs        ConsentLog[]
   dataRequests       DataRequest[]
 
@@ -200,6 +210,7 @@ model Restaurant {
   subscription          RestaurantSubscription?
   billableActions       BillableAction[]
   billingLedger         BillingLedger[]
+  decisionCandidates    DecisionCandidate[]
 
   @@index([status, city])
   @@index([latitude, longitude])
@@ -259,6 +270,7 @@ model Meal {
   category           MenuCategory?       @relation(fields: [categoryId], references: [id], onDelete: SetNull)
   favorites          Favorite[]
   recommendationLogs RecommendationLog[]
+  decisionCandidates DecisionCandidate[]
 
   @@index([restaurantId, isAvailable])
   @@index([cuisine, mealType])
@@ -564,4 +576,92 @@ model BillingLedger {
 
   @@index([restaurantId, createdAt])
   @@index([campaignId, createdAt])
+}
+
+
+model DecisionGroup {
+  id                String              @id @default(cuid())
+  name              String
+  inviteCode        String              @unique
+  ownerUserId       String
+  status            DecisionGroupStatus @default(OPEN)
+  expiresAt         DateTime
+  winnerCandidateId String?
+  createdAt         DateTime            @default(now())
+  updatedAt         DateTime            @updatedAt
+
+  owner      User                 @relation("DecisionGroupOwner", fields: [ownerUserId], references: [id], onDelete: Cascade)
+  members    DecisionGroupMember[]
+  candidates DecisionCandidate[]
+  votes      DecisionVote[]
+
+  @@index([ownerUserId, createdAt])
+  @@index([status, expiresAt])
+}
+
+model DecisionGroupMember {
+  id        String   @id @default(cuid())
+  groupId   String
+  userId    String
+  role      String   @default("MEMBER")
+  joinedAt  DateTime @default(now())
+
+  group      DecisionGroup       @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  user       User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  preference DecisionPreference?
+  vote       DecisionVote?
+
+  @@unique([groupId, userId])
+  @@index([userId, joinedAt])
+}
+
+model DecisionPreference {
+  id                 String   @id @default(cuid())
+  memberId           String   @unique
+  minBudget          Decimal? @db.Decimal(10, 2)
+  maxBudget          Decimal? @db.Decimal(10, 2)
+  favoriteCuisines   String[] @default([])
+  preferredMealTypes String[] @default([])
+  dislikedIngredients String[] @default([])
+  allergens          String[] @default([])
+  vegetarian         Boolean  @default(false)
+  vegan              Boolean  @default(false)
+  halalOnly          Boolean  @default(false)
+  glutenFree         Boolean  @default(false)
+  lactoseFree        Boolean  @default(false)
+  updatedAt          DateTime @updatedAt
+
+  member DecisionGroupMember @relation(fields: [memberId], references: [id], onDelete: Cascade)
+}
+
+model DecisionCandidate {
+  id                 String   @id @default(cuid())
+  groupId            String
+  restaurantId       String
+  mealId             String?
+  compatibilityScore Decimal  @db.Decimal(10, 6)
+  explanation        String
+  createdAt          DateTime @default(now())
+
+  group      DecisionGroup @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  restaurant Restaurant   @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+  meal       Meal?        @relation(fields: [mealId], references: [id], onDelete: SetNull)
+  votes      DecisionVote[]
+
+  @@index([groupId, compatibilityScore])
+}
+
+model DecisionVote {
+  id          String   @id @default(cuid())
+  groupId     String
+  memberId    String   @unique
+  candidateId String
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  group     DecisionGroup       @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  member    DecisionGroupMember @relation(fields: [memberId], references: [id], onDelete: Cascade)
+  candidate DecisionCandidate   @relation(fields: [candidateId], references: [id], onDelete: Cascade)
+
+  @@index([groupId, candidateId])
 }

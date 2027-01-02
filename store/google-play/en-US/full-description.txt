@@ -1,25 +1,24 @@
-Decidoo removes the stress from choosing what to eat.
+Decidoo makes the everyday question “What should I eat?” easier to answer.
 
-Choose your goal, budget, and meal time. Decidoo evaluates the available options and gives you one clear recommendation instead of an endless list.
+Create an account to discover active restaurants and available menu items, save favorites, manage food preferences, and get recommendations based on your budget and meal choices.
 
 FEATURES
 
-• One-tap meal decisions
-• Personalized recommendations by meal time, budget, and mood
-• Explainable match reasons
+• Food recommendations from the Decidoo service
+• Restaurant and available-menu discovery
+• Food preferences, budget and dietary filters
 • Favorites and recent decision history
-• Global food discovery
-• English, Turkish, German, French, Spanish, and Arabic
-• Right-to-left interface support for Arabic
-• No account required in version 1.0.0
-• No advertising or location tracking in version 1.0.0
+• Group Decision: invite people, share preferences and vote together
+• Optional nearby discovery when you grant location permission
+• Optional push notifications
+• English, Turkish, German, French, Spanish and Arabic interface
 
-DECIDE FASTER
+GROUP DECISIONS
 
-Decidoo is designed around a simple principle: fewer choices, better decisions. The recommendation engine scores food options using your current preferences and reduces repetitive suggestions.
+Create a group or join with an invitation code. Members can see the preferences shared within that group, receive common menu suggestions and vote for the final choice. Allergen information is optional and is shared with group members only after an explicit consent step. Declared restrictions are treated as recommendation exclusions; restaurant menu and allergen data must still be verified with the restaurant.
 
-PRIVACY-FIRST RELEASE
+PRIVACY
 
-Version 1.0.0 processes preferences on the device and does not require account creation. The current release does not transmit personal information to a Decidoo server.
+Decidoo processes account, preference, favorite, recommendation and service data to provide connected features. Location and push notifications are optional. Review the in-app privacy information and the published privacy policy for details.
 
-Decidoo is the fastest way to answer one everyday question: What should I eat?
+Decidoo helps people move from endless options to a clearer food decision.
