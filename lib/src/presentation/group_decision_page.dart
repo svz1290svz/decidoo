@@ -27,6 +27,7 @@ class _GroupDecisionPageState extends State<GroupDecisionPage> {
   bool _halal = false;
   bool _glutenFree = false;
   bool _lactoseFree = false;
+  bool _healthDataConsent = false;
   String? _message;
 
   @override
@@ -126,6 +127,10 @@ class _GroupDecisionPageState extends State<GroupDecisionPage> {
     if (group == null) return;
     final minBudget = _minBudget.text.trim().isEmpty ? null : double.tryParse(_minBudget.text.replaceAll(',', '.'));
     final maxBudget = _maxBudget.text.trim().isEmpty ? null : double.tryParse(_maxBudget.text.replaceAll(',', '.'));
+    if (_allergens.text.trim().isNotEmpty && !_healthDataConsent) {
+      setState(() => _message = 'Alerjen bilgilerinizin grup üyeleriyle paylaşılması için açık rıza vermelisiniz.');
+      return;
+    }
     if ((_minBudget.text.trim().isNotEmpty && minBudget == null) ||
         (_maxBudget.text.trim().isNotEmpty && maxBudget == null) ||
         (minBudget != null && maxBudget != null && minBudget > maxBudget)) {
@@ -145,6 +150,7 @@ class _GroupDecisionPageState extends State<GroupDecisionPage> {
         'halalOnly': _halal,
         'glutenFree': _glutenFree,
         'lactoseFree': _lactoseFree,
+        'healthDataConsent': _healthDataConsent,
       });
       _group = await widget.api.decisionGroup(group['id'].toString());
       if (mounted) setState(() => _message = 'Tercihler grup üyeleriyle paylaşıldı.');
@@ -265,6 +271,12 @@ class _GroupDecisionPageState extends State<GroupDecisionPage> {
           SwitchListTile(value: _halal, onChanged: (v) => setState(() => _halal = v), title: const Text('Helal tercih')),
           SwitchListTile(value: _glutenFree, onChanged: (v) => setState(() => _glutenFree = v), title: const Text('Glutensiz')),
           SwitchListTile(value: _lactoseFree, onChanged: (v) => setState(() => _lactoseFree = v), title: const Text('Laktozsuz')),
+          CheckboxListTile(
+            value: _healthDataConsent,
+            onChanged: (value) => setState(() => _healthDataConsent = value ?? false),
+            controlAffinity: ListTileControlAffinity.leading,
+            title: const Text('Alerjen bilgisi girersem bunun sağlık verisi niteliği taşıyabileceğini ve bu gruptaki üyelerle paylaşılacağını anladım; açık rıza veriyorum.'),
+          ),
           FilledButton(onPressed: _loading || group['status'] != 'OPEN' ? null : _savePreferences, child: const Text('Tercihlerimi kaydet')),
           const SizedBox(height: 8),
           FilledButton(onPressed: _loading || group['status'] != 'OPEN' ? null : _recommend, child: const Text('Ortak önerileri oluştur')),
