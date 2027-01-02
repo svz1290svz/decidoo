@@ -21,7 +21,7 @@ A release candidate is accepted only when all of the following pass:
 - Secret scan/release preflight
 - Store metadata and privacy-policy presence checks
 
-A Git tag matching `v*` is treated as a production release and MUST have a real HTTPS `PRODUCTION_API_BASE_URL`. Placeholder `.invalid` addresses are rejected. Pull-request artifacts are validation/demo artifacts and must never be submitted to an app store as production builds.
+A Git tag matching `v*` is treated as a production release and MUST have a real HTTPS `PRODUCTION_API_BASE_URL`. Placeholder `.invalid` addresses are rejected. Pull-request artifacts connect to the live Decidoo API with demo fallback disabled, but use validation signing and are not production store builds. Never submit them to an app store.
 
 ## Google Play Console configuration
 
