@@ -5,6 +5,7 @@ import 'dart:io';
 import '../auth/auth_session_controller.dart';
 import 'location_service.dart';
 import 'offline_cache.dart';
+import 'api_config.dart';
 
 List<Map<String, dynamic>> parseDecisionResults(
   Map<String, dynamic> data,
@@ -51,10 +52,7 @@ class AppApi {
         _cache = cache ?? OfflineCache(),
         _locationService = locationService ?? LocationService();
 
-  static const baseUrl = String.fromEnvironment(
-    'API_BASE_URL',
-    defaultValue: 'http://10.0.2.2:3000',
-  );
+  static const baseUrl = ApiConfig.baseUrl;
   static const _requestTimeout = Duration(seconds: 15);
 
   final AuthSessionController controller;
