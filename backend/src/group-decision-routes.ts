@@ -1,6 +1,6 @@
 import { randomBytes } from 'node:crypto';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
-import { DecisionGroupStatus, Prisma, RestaurantStatus } from '@prisma/client';
+import { DecisionGroupStatus, RestaurantStatus } from '@prisma/client';
 import { z } from 'zod';
 import { verifyAccessToken } from './auth.js';
 import { prisma } from './db.js';
@@ -144,13 +144,12 @@ export const registerGroupDecisionRoutes = async (app: FastifyInstance): Promise
       const ingredients = meal.ingredients.map((v) => v.toLocaleLowerCase('tr-TR'));
       const allergens = meal.allergens.map((v) => v.toLocaleLowerCase('tr-TR'));
       // Allergies and explicit exclusions are hard constraints for every participant.
-      if (prefs.some((p) => p.allergens.some((v) => allergens.includes(v.toLocaleLowerCase('tr-TR'))) || p.dislikedIngredients.some((v) => ingredients.includes(v.toLocaleLowerCase('tr-TR'))))) return [];
+      if (prefs.some((p) => p.allergens.some((v) => allergens.includes(v.toLocaleLowerCase('tr-TR'))) || p.dislikedIngredients.some((v) => ingredients.includes(v.toLocaleLowerCase('tr-TR'))) || (p.lactoseFree && allergens.some((v) => v.includes('süt') || v.includes('lactose') || v.includes('milk'))))) return [];
       if (prefs.some((p) => (p.vegan && !meal.isVegan) || (p.vegetarian && !(meal.isVegetarian || meal.isVegan)) || (p.glutenFree && !meal.isGlutenFree) || (p.halalOnly && !meal.isHalal))) return [];
       let score = 0;
       for (const pref of prefs) {
         if (pref.favoriteCuisines.some((v) => v.toLocaleLowerCase('tr-TR') === (meal.cuisine ?? '').toLocaleLowerCase('tr-TR'))) score += 3;
         if (pref.preferredMealTypes.some((v) => v.toLocaleLowerCase('tr-TR') === (meal.mealType ?? '').toLocaleLowerCase('tr-TR'))) score += 2;
-        if (pref.lactoseFree && !meal.allergens.some((v) => v.toLocaleLowerCase('tr-TR').includes('süt') || v.toLocaleLowerCase('tr-TR').includes('lactose'))) score += 1;
       }
       return [{ meal, score }];
     }).sort((a, b) => b.score - a.score).slice(0, 10);
