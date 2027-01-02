@@ -144,7 +144,16 @@ export const registerGroupDecisionRoutes = async (app: FastifyInstance): Promise
       const ingredients = meal.ingredients.map((v) => v.toLocaleLowerCase('tr-TR'));
       const allergens = meal.allergens.map((v) => v.toLocaleLowerCase('tr-TR'));
       // Allergies and explicit exclusions are hard constraints for every participant.
-      if (prefs.some((p) => p.allergens.some((v) => allergens.includes(v.toLocaleLowerCase('tr-TR'))) || p.dislikedIngredients.some((v) => ingredients.includes(v.toLocaleLowerCase('tr-TR'))) || (p.lactoseFree && allergens.some((v) => v.includes('süt') || v.includes('lactose') || v.includes('milk'))))) return [];
+      if (prefs.some((p) => {
+        const declaredAllergens = p.allergens.map((v) => v.toLocaleLowerCase('tr-TR'));
+        const excludedIngredients = p.dislikedIngredients.map((v) => v.toLocaleLowerCase('tr-TR'));
+        const unknownAllergens = declaredAllergens.length > 0 && allergens.length === 0;
+        const unknownIngredients = excludedIngredients.length > 0 && ingredients.length === 0;
+        const allergenMatch = declaredAllergens.some((declared) => allergens.some((actual) => actual.includes(declared) || declared.includes(actual)));
+        const ingredientMatch = excludedIngredients.some((excluded) => ingredients.some((actual) => actual.includes(excluded) || excluded.includes(actual)));
+        const lactoseMatch = p.lactoseFree && (allergens.length === 0 || allergens.some((v) => v.includes('süt') || v.includes('lactose') || v.includes('milk')));
+        return unknownAllergens || unknownIngredients || allergenMatch || ingredientMatch || lactoseMatch;
+      })) return [];
       if (prefs.some((p) => (p.vegan && !meal.isVegan) || (p.vegetarian && !(meal.isVegetarian || meal.isVegan)) || (p.glutenFree && !meal.isGlutenFree) || (p.halalOnly && !meal.isHalal))) return [];
       let score = 0;
       for (const pref of prefs) {
@@ -170,7 +179,7 @@ export const registerGroupDecisionRoutes = async (app: FastifyInstance): Promise
     const member = await memberFor(request.params.id, userId);
     if (!member) return reply.code(404).send({ error: 'GROUP_NOT_FOUND' });
     const group = await prisma.decisionGroup.findUnique({ where: { id: request.params.id } });
-    if (!group || group.status !== DecisionGroupStatus.VOTING) return reply.code(409).send({ error: 'VOTING_NOT_OPEN' });
+    if (!group || group.status !== DecisionGroupStatus.VOTING || group.expiresAt <= new Date()) return reply.code(409).send({ error: 'VOTING_NOT_OPEN' });
     const candidate = await prisma.decisionCandidate.findFirst({ where: { id: parsed.data.candidateId, groupId: group.id }, select: { id: true } });
     if (!candidate) return reply.code(404).send({ error: 'CANDIDATE_NOT_FOUND' });
     const vote = await prisma.decisionVote.upsert({ where: { memberId: member.id }, create: { groupId: group.id, memberId: member.id, candidateId: candidate.id }, update: { candidateId: candidate.id } });
