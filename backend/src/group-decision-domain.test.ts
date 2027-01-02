@@ -38,3 +38,10 @@ test('disliked ingredients are excluded and unknown ingredient data is conservat
 test('preference matching gives deterministic shared ranking points', () => {
   assert.equal(scoreGroupMeal(meal, [preference({ favoriteCuisines: ['Türk'], preferredMealTypes: ['Öğle'] })]), 5);
 });
+
+test('lactose-free preference requires ingredient data and excludes dairy ingredients', () => {
+  assert.equal(isGroupMealEligible({ ...meal, ingredients: [] }, [preference({ lactoseFree: true })], 0, 500), false);
+  assert.equal(isGroupMealEligible({ ...meal, ingredients: ['mercimek', 'su'] }, [preference({ lactoseFree: true })], 0, 500), true);
+  assert.equal(isGroupMealEligible({ ...meal, ingredients: ['mercimek', 'süt'] }, [preference({ lactoseFree: true })], 0, 500), false);
+  assert.equal(isGroupMealEligible({ ...meal, ingredients: ['mercimek'], allergens: ['milk'] }, [preference({ lactoseFree: true })], 0, 500), false);
+});
