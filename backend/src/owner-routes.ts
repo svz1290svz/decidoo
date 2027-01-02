@@ -6,7 +6,7 @@ import { prisma } from './db.js';
 
 const restaurantSchema = z.object({
   name: z.string().trim().min(2).max(120),
-  slug: z.string().trim().min(2).max(120).regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/),
+  slug: z.string().trim().min(2).max(120).regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/).optional(),
   description: z.string().trim().max(1000).optional(),
   addressLine: z.string().trim().min(5).max(200),
   district: z.string().trim().max(80).optional(),
@@ -69,6 +69,15 @@ const ownsRestaurant = async (userId: string, restaurantId: string): Promise<boo
   return Boolean(membership);
 };
 
+const slugifyRestaurantName = (name: string): string => {
+  const normalized = name.trim().toLocaleLowerCase('tr-TR')
+    .replace(/ı/g, 'i').replace(/ğ/g, 'g').replace(/ü/g, 'u')
+    .replace(/ş/g, 's').replace(/ö/g, 'o').replace(/ç/g, 'c')
+    .normalize('NFKD').replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+  return (normalized || 'restoran').slice(0, 100);
+};
+
 export const registerOwnerRoutes = async (app: FastifyInstance): Promise<void> => {
   app.get('/v1/owner/restaurants', async (request, reply) => {
     try {
@@ -100,8 +109,14 @@ export const registerOwnerRoutes = async (app: FastifyInstance): Promise<void> =
       if (!parsed.success) return reply.code(400).send({ error: 'INVALID_INPUT', details: parsed.error.flatten() });
 
       const restaurant = await prisma.$transaction(async (tx) => {
+        const baseSlug = parsed.data.slug ?? slugifyRestaurantName(parsed.data.name);
+        let slug = baseSlug;
+        let suffix = 2;
+        while (await tx.restaurant.findUnique({ where: { slug }, select: { id: true } })) {
+          slug = baseSlug + '-' + suffix++;
+        }
         const created = await tx.restaurant.create({
-          data: { ...parsed.data, status: RestaurantStatus.PENDING_APPROVAL },
+          data: { ...parsed.data, slug, status: RestaurantStatus.DRAFT },
         });
         await tx.restaurantMember.create({
           data: { userId, restaurantId: created.id, permissions: ['OWNER', 'MENU_WRITE', 'CAMPAIGN_WRITE'] },
@@ -127,6 +142,28 @@ export const registerOwnerRoutes = async (app: FastifyInstance): Promise<void> =
       const restaurant = await prisma.restaurant.update({ where: { id: request.params.id }, data: parsed.data });
       return { restaurant };
     } catch {
+      return reply.code(401).send({ error: 'AUTH_REQUIRED' });
+    }
+  });
+
+  app.post<{ Params: { id: string } }>('/v1/owner/restaurants/:id/submit', async (request, reply) => {
+    try {
+      const userId = userIdFromRequest(request);
+      const restaurantId = request.params.id;
+      if (!(await ownsRestaurant(userId, restaurantId))) return reply.code(403).send({ error: 'FORBIDDEN' });
+      const restaurant = await prisma.restaurant.findUnique({ where: { id: restaurantId }, select: { status: true } });
+      if (!restaurant) return reply.code(404).send({ error: 'RESTAURANT_NOT_FOUND' });
+      if (restaurant.status === RestaurantStatus.ACTIVE) return reply.code(409).send({ error: 'RESTAURANT_ALREADY_ACTIVE' });
+      if (restaurant.status === RestaurantStatus.SUSPENDED) return reply.code(409).send({ error: 'RESTAURANT_SUSPENDED' });
+      const [categoryCount, mealCount] = await prisma.$transaction([
+        prisma.menuCategory.count({ where: { restaurantId, isActive: true } }),
+        prisma.meal.count({ where: { restaurantId, isAvailable: true } }),
+      ]);
+      if (categoryCount < 1 || mealCount < 1) return reply.code(400).send({ error: 'MENU_REQUIRED', message: 'Onaya göndermeden önce en az bir kategori ve bir kullanılabilir yemek ekleyin.' });
+      const updated = await prisma.restaurant.update({ where: { id: restaurantId }, data: { status: RestaurantStatus.PENDING_APPROVAL } });
+      return { restaurant: updated };
+    } catch (error) {
+      if (error instanceof Error && error.message === 'FORBIDDEN') return reply.code(403).send({ error: 'FORBIDDEN' });
       return reply.code(401).send({ error: 'AUTH_REQUIRED' });
     }
   });
