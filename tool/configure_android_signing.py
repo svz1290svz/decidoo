@@ -11,7 +11,7 @@ if not path.exists():
 
 source = path.read_text()
 if "import java.util.Properties" not in source:
-    source = "import java.util.Properties\\nimport java.io.FileInputStream\\n\\n" + source
+    source = "import java.util.Properties\nimport java.io.FileInputStream\n\n" + source
 if "keystorePropertiesFile" not in source:
     marker = "android {"
     if marker not in source:
