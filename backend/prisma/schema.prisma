@@ -592,6 +592,7 @@ model DecisionGroup {
   owner      User                 @relation("DecisionGroupOwner", fields: [ownerUserId], references: [id], onDelete: Cascade)
   members    DecisionGroupMember[]
   candidates DecisionCandidate[]
+  votes      DecisionVote[]
 
   @@index([ownerUserId, createdAt])
   @@index([status, expiresAt])
