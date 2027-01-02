@@ -21,4 +21,21 @@ void main() {
       isEmpty,
     );
   });
+
+  test('OpenStreetMap discovery response parses restaurant candidates', () {
+    final restaurants = parseDiscoveryRestaurants({
+      'source': 'OpenStreetMap',
+      'restaurants': [
+        {'sourceId': 'node:123', 'name': 'Test Lokanta'},
+        {'sourceId': 'way:456', 'name': 'Test Cafe'},
+      ],
+    });
+
+    expect(restaurants, hasLength(2));
+    expect(restaurants.first['name'], 'Test Lokanta');
+  });
+
+  test('OpenStreetMap discovery response without candidates is empty', () {
+    expect(parseDiscoveryRestaurants({'restaurants': null}), isEmpty);
+  });
 }

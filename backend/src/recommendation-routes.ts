@@ -3,6 +3,7 @@ import { RecommendationAction, RestaurantStatus } from '@prisma/client';
 import { z } from 'zod';
 import { verifyAccessToken } from './auth.js';
 import { prisma } from './db.js';
+import { isWithinDistanceLimit } from './recommendation-distance.js';
 import {
   confidenceV5,
   contextScoreV5,
@@ -38,6 +39,11 @@ const requestSchema = z
       Boolean(value.latitude === undefined) ===
       Boolean(value.longitude === undefined),
     { message: 'Latitude and longitude must be provided together.' },
+  )
+  .refine(
+    (value) =>
+      value.maxDistanceKm === undefined || value.latitude !== undefined,
+    { message: 'A maximum distance requires latitude and longitude.' },
   );
 
 const optionalUserId = (request: FastifyRequest): string | null => {
@@ -179,9 +185,9 @@ export const registerRecommendationRoutes = async (
         (preference?.maxBudget == null ? undefined : Number(preference.maxBudget)),
       maxDistanceKm:
         parsed.data.maxDistanceKm ??
-        (preference?.maxDistanceKm == null
-          ? undefined
-          : Number(preference.maxDistanceKm)),
+        (parsed.data.latitude !== undefined && preference?.maxDistanceKm != null
+          ? Number(preference.maxDistanceKm)
+          : undefined),
       vegetarian: parsed.data.vegetarian ?? preference?.vegetarian ?? false,
       vegan: parsed.data.vegan ?? preference?.vegan ?? false,
       halalOnly: parsed.data.halalOnly ?? preference?.halalOnly ?? false,
@@ -401,9 +407,7 @@ export const registerRecommendationRoutes = async (
       .filter((item): item is NonNullable<typeof item> => item !== null)
       .filter(
         (item) =>
-          effective.maxDistanceKm === undefined ||
-          item.distanceKm === null ||
-          item.distanceKm <= effective.maxDistanceKm,
+          isWithinDistanceLimit(item.distanceKm, effective.maxDistanceKm),
       )
       .sort((a, b) => b.score - a.score);
 

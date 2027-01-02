@@ -4,6 +4,7 @@ import 'dart:io';
 
 import '../auth/auth_session_controller.dart';
 import 'app_api.dart';
+import 'api_config.dart';
 import 'offline_sync_queue.dart';
 
 class SyncResult {
@@ -23,10 +24,7 @@ class StoreReadyApi {
         queue = queue ?? OfflineSyncQueue(),
         _client = client ?? HttpClient();
 
-  static const _baseUrl = String.fromEnvironment(
-    'API_BASE_URL',
-    defaultValue: 'http://10.0.2.2:3000',
-  );
+  static const _baseUrl = ApiConfig.baseUrl;
   static const _timeout = Duration(seconds: 15);
 
   final AuthSessionController controller;
