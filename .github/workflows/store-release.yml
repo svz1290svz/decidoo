@@ -22,7 +22,7 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  PRODUCTION_API_BASE_URL: ${{ vars.PRODUCTION_API_BASE_URL }}
+  PRODUCTION_API_BASE_URL: ${{ vars.PRODUCTION_API_BASE_URL || 'https://decidoo-api.onrender.com' }}
   ERROR_REPORT_URL: ${{ vars.ERROR_REPORT_URL }}
 
 jobs:
@@ -69,6 +69,28 @@ jobs:
       - name: Generate Android project and permissions
         run: bash tool/prepare_mobile_platforms.sh
       - run: flutter pub get
+      - name: Configure conditional Android signing
+        run: python3 tool/configure_android_signing.py
+      - name: Prepare production upload signing
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          for name in ANDROID_KEYSTORE_BASE64 ANDROID_KEYSTORE_PASSWORD ANDROID_KEY_ALIAS ANDROID_KEY_PASSWORD; do
+            [[ -n "${!name:-}" ]] || { echo "::error::Missing required GitHub Actions secret: $name"; exit 1; }
+          done
+          echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/decidoo-upload-key.jks"
+          test -s "$RUNNER_TEMP/decidoo-upload-key.jks"
+          {
+            printf 'storeFile=%s\\n' "$RUNNER_TEMP/decidoo-upload-key.jks"
+            printf 'storePassword=%s\\n' "$ANDROID_KEYSTORE_PASSWORD"
+            printf 'keyAlias=%s\\n' "$ANDROID_KEY_ALIAS"
+            printf 'keyPassword=%s\\n' "$ANDROID_KEY_PASSWORD"
+          } > android/key.properties
       - name: Resolve build configuration
         run: |
           VERSION_LINE=$(awk '/^version:/{print $2}' pubspec.yaml)
