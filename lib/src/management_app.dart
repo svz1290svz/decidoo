@@ -378,6 +378,7 @@ class _OwnerPanelState extends State<_OwnerPanel> {
     var isHalal = false;
     String? categoryId =
         categories.isEmpty ? null : categories.first['id']?.toString();
+
     final saved = await showDialog<bool>(
       context: context,
       builder: (context) => StatefulBuilder(
@@ -389,76 +390,152 @@ class _OwnerPanelState extends State<_OwnerPanel> {
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  TextField(controller: name, decoration: const InputDecoration(labelText: 'Yemek adı')),
-                  TextField(controller: price, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: InputDecoration(labelText: 'Fiyat ($currency)')),
-                  TextField(controller: description, maxLines: 3, decoration: const InputDecoration(labelText: 'Açıklama')),
-                  TextField(controller: imageUrl, decoration: const InputDecoration(labelText: 'Fotoğraf bağlantısı (URL)')),
-                  TextField(controller: cuisine, decoration: const InputDecoration(labelText: 'Mutfak türü')),
-                  TextField(controller: mealType, decoration: const InputDecoration(labelText: 'Öğün türü (kahvaltı, öğle, akşam...)')),
-                  TextField(controller: ingredients, decoration: const InputDecoration(labelText: 'İçindekiler (virgülle ayırın)')),
-                  TextField(controller: allergens, decoration: const InputDecoration(labelText: 'Alerjenler (virgülle ayırın)')),
-                  TextField(controller: tags, decoration: const InputDecoration(labelText: 'Etiketler (virgülle ayırın)')),
+                  TextField(
+                    controller: name,
+                    decoration: const InputDecoration(labelText: 'Yemek adı'),
+                  ),
+                  TextField(
+                    controller: price,
+                    keyboardType:
+                        const TextInputType.numberWithOptions(decimal: true),
+                    decoration: InputDecoration(labelText: 'Fiyat ($currency)'),
+                  ),
+                  TextField(
+                    controller: description,
+                    maxLines: 3,
+                    decoration: const InputDecoration(labelText: 'Açıklama'),
+                  ),
+                  TextField(
+                    controller: imageUrl,
+                    decoration: const InputDecoration(
+                      labelText: 'Fotoğraf bağlantısı (URL)',
+                    ),
+                  ),
+                  TextField(
+                    controller: cuisine,
+                    decoration: const InputDecoration(labelText: 'Mutfak türü'),
+                  ),
+                  TextField(
+                    controller: mealType,
+                    decoration: const InputDecoration(
+                      labelText: 'Öğün türü (kahvaltı, öğle, akşam...)',
+                    ),
+                  ),
+                  TextField(
+                    controller: ingredients,
+                    decoration: const InputDecoration(
+                      labelText: 'İçindekiler (virgülle ayırın)',
+                    ),
+                  ),
+                  TextField(
+                    controller: allergens,
+                    decoration: const InputDecoration(
+                      labelText: 'Alerjenler (virgülle ayırın)',
+                    ),
+                  ),
+                  TextField(
+                    controller: tags,
+                    decoration: const InputDecoration(
+                      labelText: 'Etiketler (virgülle ayırın)',
+                    ),
+                  ),
                   if (categories.isNotEmpty)
                     DropdownButtonFormField<String>(
                       initialValue: categoryId,
-                      decoration: const InputDecoration(labelText: 'Kategori'),
-                      items: categories.map((item) => DropdownMenuItem(
-                        value: item['id'].toString(),
-                        child: Text(item['name']?.toString() ?? 'Kategori'),
-                      )).toList(),
-                      onChanged: (value) => setDialogState(() => categoryId = value),
+                      decoration:
+                          const InputDecoration(labelText: 'Kategori'),
+                      items: categories
+                          .map(
+                            (item) => DropdownMenuItem(
+                              value: item['id'].toString(),
+                              child: Text(
+                                item['name']?.toString() ?? 'Kategori',
+                              ),
+                            ),
+                          )
+                          .toList(),
+                      onChanged: (value) =>
+                          setDialogState(() => categoryId = value),
                     ),
                   CheckboxListTile(
                     contentPadding: EdgeInsets.zero,
                     title: const Text('Vejetaryen'),
                     value: isVegetarian,
-                    onChanged: (value) => setDialogState(() => isVegetarian = value ?? false),
+                    onChanged: (value) => setDialogState(
+                      () => isVegetarian = value ?? false,
+                    ),
                   ),
                   CheckboxListTile(
                     contentPadding: EdgeInsets.zero,
                     title: const Text('Vegan'),
                     value: isVegan,
-                    onChanged: (value) => setDialogState(() => isVegan = value ?? false),
+                    onChanged: (value) => setDialogState(
+                      () => isVegan = value ?? false,
+                    ),
                   ),
                   CheckboxListTile(
                     contentPadding: EdgeInsets.zero,
                     title: const Text('Glutensiz'),
                     value: isGlutenFree,
-                    onChanged: (value) => setDialogState(() => isGlutenFree = value ?? false),
+                    onChanged: (value) => setDialogState(
+                      () => isGlutenFree = value ?? false,
+                    ),
                   ),
                   CheckboxListTile(
                     contentPadding: EdgeInsets.zero,
                     title: const Text('Helal'),
                     value: isHalal,
-                    onChanged: (value) => setDialogState(() => isHalal = value ?? false),
+                    onChanged: (value) => setDialogState(
+                      () => isHalal = value ?? false,
+                    ),
                   ),
                 ],
               ),
             ),
           ),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('İptal')),
+            TextButton(
+              onPressed: () => Navigator.pop(context, false),
+              child: const Text('İptal'),
+            ),
             FilledButton(
               onPressed: () async {
-                final parsedPrice = double.tryParse(price.text.replaceAll(',', '.'));
+                final parsedPrice =
+                    double.tryParse(price.text.replaceAll(',', '.'));
                 final image = imageUrl.text.trim();
                 final parsedImage = image.isEmpty ? null : Uri.tryParse(image);
-                if (name.text.trim().length < 2 || parsedPrice == null || parsedPrice <= 0 ||
-                    (image.isNotEmpty && (parsedImage == null || !parsedImage.hasScheme || parsedImage.host.isEmpty))) {
+                if (name.text.trim().length < 2 ||
+                    parsedPrice == null ||
+                    parsedPrice <= 0 ||
+                    (image.isNotEmpty &&
+                        (parsedImage == null ||
+                            !parsedImage.hasScheme ||
+                            parsedImage.host.isEmpty))) {
                   return;
                 }
+
                 List<String> splitValues(String value) => value
-                    .split(',').map((item) => item.trim()).where((item) => item.isNotEmpty).toSet().toList();
+                    .split(',')
+                    .map((item) => item.trim())
+                    .where((item) => item.isNotEmpty)
+                    .toSet()
+                    .toList();
+
                 await widget.api.createMeal(
                   restaurantId: restaurantId,
                   categoryId: categoryId,
                   name: name.text.trim(),
                   price: parsedPrice,
                   currency: currency,
-                  description: description.text.trim().isEmpty ? null : description.text.trim(),
+                  description: description.text.trim().isEmpty
+                      ? null
+                      : description.text.trim(),
                   imageUrl: image.isEmpty ? null : image,
-                  cuisine: cuisine.text.trim().isEmpty ? null : cuisine.text.trim(),
-                  mealType: mealType.text.trim().isEmpty ? null : mealType.text.trim(),
+                  cuisine:
+                      cuisine.text.trim().isEmpty ? null : cuisine.text.trim(),
+                  mealType: mealType.text.trim().isEmpty
+                      ? null
+                      : mealType.text.trim(),
                   ingredients: splitValues(ingredients.text),
                   allergens: splitValues(allergens.text),
                   tags: splitValues(tags.text),
@@ -475,6 +552,7 @@ class _OwnerPanelState extends State<_OwnerPanel> {
         ),
       ),
     );
+
     name.dispose();
     price.dispose();
     description.dispose();
@@ -486,6 +564,7 @@ class _OwnerPanelState extends State<_OwnerPanel> {
     tags.dispose();
     if (saved == true && mounted) _reload();
   }
+
   Future<void> _showOperatingHours(
     String restaurantId,
     List<Map<String, dynamic>> initialHours,
