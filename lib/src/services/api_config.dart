@@ -3,12 +3,8 @@
 class ApiConfig {
   ApiConfig._();
 
-  static const String _configuredBaseUrl = String.fromEnvironment(
+  static const String baseUrl = String.fromEnvironment(
     'API_BASE_URL',
     defaultValue: 'https://decidoo-api.onrender.com',
   );
-
-  static const String baseUrl = _configuredBaseUrl.endsWith('/')
-      ? _configuredBaseUrl.substring(0, _configuredBaseUrl.length - 1)
-      : _configuredBaseUrl;
 }
