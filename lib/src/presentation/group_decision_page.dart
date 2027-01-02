@@ -124,10 +124,18 @@ class _GroupDecisionPageState extends State<GroupDecisionPage> {
   Future<void> _savePreferences() async {
     final group = _group;
     if (group == null) return;
+    final minBudget = _minBudget.text.trim().isEmpty ? null : double.tryParse(_minBudget.text.replaceAll(',', '.'));
+    final maxBudget = _maxBudget.text.trim().isEmpty ? null : double.tryParse(_maxBudget.text.replaceAll(',', '.'));
+    if ((_minBudget.text.trim().isNotEmpty && minBudget == null) ||
+        (_maxBudget.text.trim().isNotEmpty && maxBudget == null) ||
+        (minBudget != null && maxBudget != null && minBudget > maxBudget)) {
+      setState(() => _message = 'Bütçe aralığını geçerli şekilde girin.');
+      return;
+    }
     await _run(() async {
       await widget.api.saveDecisionPreferences(group['id'].toString(), {
-        if (_minBudget.text.trim().isNotEmpty) 'minBudget': double.tryParse(_minBudget.text.replaceAll(',', '.')),
-        if (_maxBudget.text.trim().isNotEmpty) 'maxBudget': double.tryParse(_maxBudget.text.replaceAll(',', '.')),
+        if (minBudget != null) 'minBudget': minBudget,
+        if (maxBudget != null) 'maxBudget': maxBudget,
         'favoriteCuisines': _items(_cuisines.text),
         'preferredMealTypes': _items(_mealTypes.text),
         'dislikedIngredients': _items(_disliked.text),
@@ -160,6 +168,17 @@ class _GroupDecisionPageState extends State<GroupDecisionPage> {
       await widget.api.voteDecisionGroup(group['id'].toString(), candidateId);
       _group = await widget.api.decisionGroup(group['id'].toString());
       if (mounted) setState(() => _message = 'Oyunuz kaydedildi.');
+    });
+  }
+
+  Future<void> _leave() async {
+    final group = _group;
+    if (group == null) return;
+    await _run(() async {
+      await widget.api.leaveDecisionGroup(group['id'].toString());
+      _group = null;
+      _groups = await widget.api.decisionGroups();
+      if (mounted) setState(() => _message = 'Gruptan ayrıldınız.');
     });
   }
 
@@ -268,6 +287,8 @@ class _GroupDecisionPageState extends State<GroupDecisionPage> {
           if (group['status'] == 'VOTING' && members.any((m) => m['role'] == 'OWNER' && m['userId'] == widget.api.controller.session?.user.id))
             FilledButton(onPressed: _loading ? null : _close, child: const Text('Oylamayı bitir ve sonucu belirle')),
           if (group['status'] == 'COMPLETED') Text('Karar tamamlandı. Kazanan seçenek: ${group['winnerCandidateId'] ?? '—'}'),
+          if (!members.any((m) => m['role'] == 'OWNER' && m['userId'] == widget.api.controller.session?.user.id))
+            OutlinedButton(onPressed: _loading ? null : _leave, child: const Text('Gruptan ayrıl')),
           OutlinedButton(onPressed: _loading ? null : () => setState(() => _group = null), child: const Text('Gruplarıma dön')),
         ],
       ],
