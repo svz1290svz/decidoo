@@ -86,10 +86,10 @@ jobs:
           echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/decidoo-upload-key.jks"
           test -s "$RUNNER_TEMP/decidoo-upload-key.jks"
           {
-            printf 'storeFile=%s\\n' "$RUNNER_TEMP/decidoo-upload-key.jks"
-            printf 'storePassword=%s\\n' "$ANDROID_KEYSTORE_PASSWORD"
-            printf 'keyAlias=%s\\n' "$ANDROID_KEY_ALIAS"
-            printf 'keyPassword=%s\\n' "$ANDROID_KEY_PASSWORD"
+            printf 'storeFile=%s\n' "$RUNNER_TEMP/decidoo-upload-key.jks"
+            printf 'storePassword=%s\n' "$ANDROID_KEYSTORE_PASSWORD"
+            printf 'keyAlias=%s\n' "$ANDROID_KEY_ALIAS"
+            printf 'keyPassword=%s\n' "$ANDROID_KEY_PASSWORD"
           } > android/key.properties
       - name: Resolve build configuration
         run: |
