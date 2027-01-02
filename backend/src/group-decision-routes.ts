@@ -103,8 +103,16 @@ export const registerGroupDecisionRoutes = async (app: FastifyInstance): Promise
     const group = await prisma.decisionGroup.findUnique({ where: { id: request.params.id }, select: { ownerUserId: true } });
     if (!group) return reply.code(404).send({ error: 'GROUP_NOT_FOUND' });
     if (group.ownerUserId === userId) return reply.code(409).send({ error: 'OWNER_CANNOT_LEAVE' });
-    const result = await prisma.decisionGroupMember.deleteMany({ where: { groupId: request.params.id, userId } });
-    if (result.count === 0) return reply.code(404).send({ error: 'GROUP_NOT_FOUND' });
+    const member = await memberFor(request.params.id, userId);
+    if (!member) return reply.code(404).send({ error: 'GROUP_NOT_FOUND' });
+    await prisma.$transaction(async (tx) => {
+      if ((member.preference?.allergens.length ?? 0) > 0 || member.preference?.lactoseFree || member.preference?.glutenFree) {
+        await tx.consentLog.create({
+          data: { userId, type: ConsentType.GROUP_HEALTH_DATA, granted: false, version: 'group-health-data-v1', ipAddress: request.ip },
+        });
+      }
+      await tx.decisionGroupMember.delete({ where: { id: member.id } });
+    });
     return reply.code(204).send();
   });
 
@@ -126,7 +134,8 @@ export const registerGroupDecisionRoutes = async (app: FastifyInstance): Promise
     const group = await prisma.decisionGroup.findUnique({ where: { id: request.params.id } });
     if (!group || group.status !== DecisionGroupStatus.OPEN || group.expiresAt <= new Date()) return reply.code(409).send({ error: 'PREFERENCES_LOCKED' });
     if (parsed.data.minBudget !== undefined && parsed.data.maxBudget !== undefined && parsed.data.minBudget > parsed.data.maxBudget) return reply.code(400).send({ error: 'INVALID_BUDGET_RANGE' });
-    if (parsed.data.allergens.length > 0 && parsed.data.healthDataConsent !== true) {
+    const sharesHealthRelatedData = parsed.data.allergens.length > 0 || parsed.data.lactoseFree || parsed.data.glutenFree;
+    if (sharesHealthRelatedData && parsed.data.healthDataConsent !== true) {
       return reply.code(400).send({ error: 'GROUP_HEALTH_DATA_CONSENT_REQUIRED' });
     }
     const { healthDataConsent: _healthDataConsent, ...preferenceData } = parsed.data;
@@ -136,11 +145,11 @@ export const registerGroupDecisionRoutes = async (app: FastifyInstance): Promise
         create: { memberId: member.id, ...preferenceData },
         update: { ...preferenceData },
       });
-      if (parsed.data.allergens.length > 0) {
+      if (sharesHealthRelatedData) {
         await tx.consentLog.create({
           data: { userId, type: ConsentType.GROUP_HEALTH_DATA, granted: true, version: 'group-health-data-v1', ipAddress: request.ip },
         });
-      } else if ((member.preference?.allergens.length ?? 0) > 0) {
+      } else if ((member.preference?.allergens.length ?? 0) > 0 || member.preference?.lactoseFree || member.preference?.glutenFree) {
         await tx.consentLog.create({
           data: { userId, type: ConsentType.GROUP_HEALTH_DATA, granted: false, version: 'group-health-data-v1', ipAddress: request.ip },
         });
