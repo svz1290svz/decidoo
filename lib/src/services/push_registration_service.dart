@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import '../auth/auth_session_controller.dart';
+import 'api_config.dart';
 
 /// Platform-neutral push registration contract.
 ///
@@ -12,10 +13,7 @@ class PushRegistrationService {
   PushRegistrationService(this.controller, {HttpClient? client})
       : _client = client ?? HttpClient();
 
-  static const _baseUrl = String.fromEnvironment(
-    'API_BASE_URL',
-    defaultValue: 'http://10.0.2.2:3000',
-  );
+  static const _baseUrl = ApiConfig.baseUrl;
 
   final AuthSessionController controller;
   final HttpClient _client;
