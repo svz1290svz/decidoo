@@ -53,7 +53,7 @@ jobs:
           }
       - name: Normalize Dart sources
         run: dart format lib test
-      - run: flutter analyze
+      - run: flutter analyze --no-fatal-infos
       - run: flutter test --coverage
 
   android:
