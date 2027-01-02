@@ -57,6 +57,10 @@ List<Map<String, dynamic>> parseDecisionResults(
     await _request('POST', '/v1/groups/$id/votes', body: {'candidateId': candidateId});
   }
 
+  Future<void> leaveDecisionGroup(String id) async {
+    await _request('DELETE', '/v1/groups/$id/leave');
+  }
+
   Future<Map<String, dynamic>> closeDecisionGroup(String id) async {
     final data = await _request('POST', '/v1/groups/$id/close');
     return (data['group'] as Map).cast<String, dynamic>();
