@@ -4,56 +4,9 @@ import { PrismaClient, RestaurantStatus, UserRole } from '@prisma/client';
 
 const prisma = new PrismaClient();
 
-const restaurants = [
-  {
-    slug: 'anadolu-sofrasi-eskisehir',
-    name: 'Anadolu Sofrası',
-    description: 'Geleneksel Türk mutfağından günlük hazırlanan yemekler.',
-    addressLine: 'Hoşnudiye Mahallesi',
-    district: 'Tepebaşı',
-    city: 'Eskişehir',
-    latitude: 39.7767,
-    longitude: 30.5206,
-    averageRating: 4.7,
-    reviewCount: 184,
-    meals: [
-      { name: 'Eskişehir Çiböreği', price: 220, cuisine: 'Türk', tags: ['yerel', 'popüler'], isHalal: true },
-      { name: 'Etli Güveç', price: 390, cuisine: 'Türk', tags: ['ev yemeği'], isHalal: true },
-    ],
-  },
-  {
-    slug: 'yesil-tabak-eskisehir',
-    name: 'Yeşil Tabak',
-    description: 'Taze, dengeli ve bitki ağırlıklı seçenekler.',
-    addressLine: 'Vişnelik Mahallesi',
-    district: 'Odunpazarı',
-    city: 'Eskişehir',
-    latitude: 39.7662,
-    longitude: 30.5108,
-    averageRating: 4.6,
-    reviewCount: 96,
-    meals: [
-      { name: 'Vegan Bowl', price: 310, cuisine: 'Sağlıklı', tags: ['vegan', 'glutensiz'], isVegetarian: true, isVegan: true, isGlutenFree: true },
-      { name: 'Izgara Hellim Salata', price: 285, cuisine: 'Akdeniz', tags: ['vejetaryen'], isVegetarian: true },
-    ],
-  },
-  {
-    slug: 'ates-burger-eskisehir',
-    name: 'Ateş Burger',
-    description: 'El yapımı ekmek ve günlük hazırlanan burgerler.',
-    addressLine: 'İsmet İnönü Caddesi',
-    district: 'Tepebaşı',
-    city: 'Eskişehir',
-    latitude: 39.7811,
-    longitude: 30.5149,
-    averageRating: 4.5,
-    reviewCount: 241,
-    meals: [
-      { name: 'Decidoo Burger', price: 345, cuisine: 'Burger', tags: ['popüler'], isHalal: true },
-      { name: 'Çıtır Tavuk Burger', price: 315, cuisine: 'Burger', tags: ['tavuk'], isHalal: true },
-    ],
-  },
-];
+// Restaurant and menu data must come from verified, attributable sources.
+// Do not seed synthetic businesses, ratings, addresses, or prices into production.
+
 
 async function seedAdmin() {
   const email = process.env.SEED_ADMIN_EMAIL?.trim().toLowerCase();
