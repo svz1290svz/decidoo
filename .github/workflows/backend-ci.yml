@@ -5,6 +5,8 @@ on:
     branches:
       - agent/ai-development-foundation
       - agent/zero-budget-agent-workflow
+      - agent/zero-budget-backend-validation
+      - main
     paths:
       - 'backend/**'
       - '.github/workflows/backend-ci.yml'
@@ -59,3 +61,13 @@ jobs:
 
       - name: Build backend
         run: npm run build
+
+      - name: Live API smoke test
+        env:
+          API_BASE_URL: https://decidoo-api.onrender.com
+        run: |
+          set -euo pipefail
+          curl --fail --silent --show-error --retry 5 --retry-all-errors --retry-delay 5 "$API_BASE_URL/health" | grep -q '"status":"ok"'
+          curl --fail --silent --show-error --retry 5 --retry-all-errors --retry-delay 5 "$API_BASE_URL/ready" | grep -q '"ready":true'
+          curl --fail --silent --show-error --retry 5 --retry-all-errors --retry-delay 5 "$API_BASE_URL/v1" | grep -q 'Decidoo API'
+          echo "Live API smoke test passed."
