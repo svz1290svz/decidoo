@@ -2,6 +2,8 @@ import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 
+import 'api_config.dart';
+
 class AuthUser {
   const AuthUser({
     required this.id,
@@ -57,10 +59,7 @@ class AuthApiException implements Exception {
 class AuthApi {
   AuthApi({http.Client? client}) : _client = client ?? http.Client();
 
-  static const String _configuredBaseUrl = String.fromEnvironment(
-    'API_BASE_URL',
-    defaultValue: 'http://10.0.2.2:3000',
-  );
+  static const String _configuredBaseUrl = ApiConfig.baseUrl;
 
   final http.Client _client;
 
