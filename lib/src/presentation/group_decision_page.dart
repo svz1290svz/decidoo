@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../services/app_api.dart';
@@ -29,15 +31,18 @@ class _GroupDecisionPageState extends State<GroupDecisionPage> {
   bool _lactoseFree = false;
   bool _healthDataConsent = false;
   String? _message;
+  Timer? _pollTimer;
 
   @override
   void initState() {
     super.initState();
     _loadGroups();
+    _pollTimer = Timer.periodic(const Duration(seconds: 7), (_) => _refreshSilently());
   }
 
   @override
   void dispose() {
+    _pollTimer?.cancel();
     _name.dispose();
     _invite.dispose();
     _minBudget.dispose();
@@ -94,6 +99,22 @@ class _GroupDecisionPageState extends State<GroupDecisionPage> {
       }
       if (mounted) setState(() {});
     });
+  }
+
+  Future<void> _refreshSilently() async {
+    if (!mounted || _loading) return;
+    try {
+      final activeGroup = _group;
+      if (activeGroup == null) {
+        _groups = await widget.api.decisionGroups();
+      } else {
+        _group = await widget.api.decisionGroup(activeGroup['id'].toString());
+        _groups = await widget.api.decisionGroups();
+      }
+      if (mounted) setState(() {});
+    } catch (_) {
+      // Polling is best-effort; preserve the last successfully loaded state.
+    }
   }
 
   Future<void> _openGroup(String id) async {
