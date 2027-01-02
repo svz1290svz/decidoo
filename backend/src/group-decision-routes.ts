@@ -1,6 +1,6 @@
 import { randomBytes } from 'node:crypto';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
-import { DecisionGroupStatus, RestaurantStatus } from '@prisma/client';
+import { ConsentType, DecisionGroupStatus, RestaurantStatus } from '@prisma/client';
 import { z } from 'zod';
 import { verifyAccessToken } from './auth.js';
 import { prisma } from './db.js';
@@ -19,6 +19,7 @@ const preferenceSchema = z.object({
   halalOnly: z.boolean().default(false),
   glutenFree: z.boolean().default(false),
   lactoseFree: z.boolean().default(false),
+  healthDataConsent: z.boolean().optional(),
 }).superRefine((value, context) => {
   if (value.minBudget !== undefined && value.maxBudget !== undefined && value.minBudget > value.maxBudget) {
     context.addIssue({ code: z.ZodIssueCode.custom, path: ['maxBudget'], message: 'Maximum budget must be at least the minimum budget.' });
@@ -124,10 +125,26 @@ export const registerGroupDecisionRoutes = async (app: FastifyInstance): Promise
     const group = await prisma.decisionGroup.findUnique({ where: { id: request.params.id } });
     if (!group || group.status !== DecisionGroupStatus.OPEN || group.expiresAt <= new Date()) return reply.code(409).send({ error: 'PREFERENCES_LOCKED' });
     if (parsed.data.minBudget !== undefined && parsed.data.maxBudget !== undefined && parsed.data.minBudget > parsed.data.maxBudget) return reply.code(400).send({ error: 'INVALID_BUDGET_RANGE' });
-    const preference = await prisma.decisionPreference.upsert({
-      where: { memberId: member.id },
-      create: { memberId: member.id, ...parsed.data },
-      update: { ...parsed.data },
+    if (parsed.data.allergens.length > 0 && parsed.data.healthDataConsent !== true) {
+      return reply.code(400).send({ error: 'GROUP_HEALTH_DATA_CONSENT_REQUIRED' });
+    }
+    const { healthDataConsent: _healthDataConsent, ...preferenceData } = parsed.data;
+    const preference = await prisma.$transaction(async (tx) => {
+      const saved = await tx.decisionPreference.upsert({
+        where: { memberId: member.id },
+        create: { memberId: member.id, ...preferenceData },
+        update: { ...preferenceData },
+      });
+      if (parsed.data.allergens.length > 0) {
+        await tx.consentLog.create({
+          data: { userId, type: ConsentType.GROUP_HEALTH_DATA, granted: true, version: 'group-health-data-v1', ipAddress: request.ip },
+        });
+      } else if ((member.preference?.allergens.length ?? 0) > 0) {
+        await tx.consentLog.create({
+          data: { userId, type: ConsentType.GROUP_HEALTH_DATA, granted: false, version: 'group-health-data-v1', ipAddress: request.ip },
+        });
+      }
+      return saved;
     });
     return { preference };
   });
