@@ -3,6 +3,7 @@ import type { FastifyInstance, FastifyRequest } from 'fastify';
 import { ConsentType, DecisionGroupStatus, RestaurantStatus } from '@prisma/client';
 import { z } from 'zod';
 import { verifyAccessToken } from './auth.js';
+import { isGroupMealEligible, scoreGroupMeal } from './group-decision-domain.js';
 import { prisma } from './db.js';
 
 const createSchema = z.object({ name: z.string().trim().min(2).max(80) });
@@ -168,28 +169,31 @@ export const registerGroupDecisionRoutes = async (app: FastifyInstance): Promise
       take: 250,
       orderBy: { createdAt: 'desc' },
     });
-    const ranked = meals.flatMap((meal) => {
-      const ingredients = meal.ingredients.map((v) => v.toLocaleLowerCase('tr-TR'));
-      const allergens = meal.allergens.map((v) => v.toLocaleLowerCase('tr-TR'));
-      // Allergies and explicit exclusions are hard constraints for every participant.
-      if (prefs.some((p) => {
-        const declaredAllergens = p.allergens.map((v) => v.toLocaleLowerCase('tr-TR'));
-        const excludedIngredients = p.dislikedIngredients.map((v) => v.toLocaleLowerCase('tr-TR'));
-        const unknownAllergens = declaredAllergens.length > 0 && allergens.length === 0;
-        const unknownIngredients = excludedIngredients.length > 0 && ingredients.length === 0;
-        const allergenMatch = declaredAllergens.some((declared) => allergens.some((actual) => actual.includes(declared) || declared.includes(actual)));
-        const ingredientMatch = excludedIngredients.some((excluded) => ingredients.some((actual) => actual.includes(excluded) || excluded.includes(actual)));
-        const lactoseMatch = p.lactoseFree && (allergens.length === 0 || allergens.some((v) => v.includes('süt') || v.includes('lactose') || v.includes('milk')));
-        return unknownAllergens || unknownIngredients || allergenMatch || ingredientMatch || lactoseMatch;
-      })) return [];
-      if (prefs.some((p) => (p.vegan && !meal.isVegan) || (p.vegetarian && !(meal.isVegetarian || meal.isVegan)) || (p.glutenFree && !meal.isGlutenFree) || (p.halalOnly && !meal.isHalal))) return [];
-      let score = 0;
-      for (const pref of prefs) {
-        if (pref.favoriteCuisines.some((v) => v.toLocaleLowerCase('tr-TR') === (meal.cuisine ?? '').toLocaleLowerCase('tr-TR'))) score += 3;
-        if (pref.preferredMealTypes.some((v) => v.toLocaleLowerCase('tr-TR') === (meal.mealType ?? '').toLocaleLowerCase('tr-TR'))) score += 2;
-      }
-      return [{ meal, score }];
-    }).sort((a, b) => b.score - a.score).slice(0, 10);
+    const ranked = meals
+      .filter((meal) => isGroupMealEligible({
+        price: Number(meal.price),
+        cuisine: meal.cuisine,
+        mealType: meal.mealType,
+        ingredients: meal.ingredients,
+        allergens: meal.allergens,
+        isVegetarian: meal.isVegetarian,
+        isVegan: meal.isVegan,
+        isHalal: meal.isHalal,
+        isGlutenFree: meal.isGlutenFree,
+      }, prefs, minBudget, maxBudget))
+      .map((meal) => ({ meal, score: scoreGroupMeal({
+        price: Number(meal.price),
+        cuisine: meal.cuisine,
+        mealType: meal.mealType,
+        ingredients: meal.ingredients,
+        allergens: meal.allergens,
+        isVegetarian: meal.isVegetarian,
+        isVegan: meal.isVegan,
+        isHalal: meal.isHalal,
+        isGlutenFree: meal.isGlutenFree,
+      }, prefs) }))
+      .sort((a, b) => b.score - a.score)
+      .slice(0, 10);
     if (!ranked.length) return reply.code(409).send({ error: 'NO_SAFE_COMMON_OPTIONS' });
     await prisma.$transaction(async (tx) => {
       await tx.decisionCandidate.deleteMany({ where: { groupId: group.id } });
