@@ -108,10 +108,16 @@ The release workflow uses the upload keystore for tagged production builds and f
 
 ### Apple
 
-- Apple Developer Team ID
-- App Store Connect issuer ID and key ID
-- App Store Connect API private key
-- distribution certificate/provisioning credentials as applicable
+Configure these GitHub Actions repository secrets before creating a production tag:
+
+- `IOS_DISTRIBUTION_CERTIFICATE_BASE64`: base64-encoded Apple Distribution .p12 certificate
+- `IOS_DISTRIBUTION_CERTIFICATE_PASSWORD`
+- `IOS_PROVISIONING_PROFILE_BASE64`: base64-encoded App Store distribution provisioning profile for `com.decidoo.decidoo`
+- `IOS_TEAM_ID`
+
+The tagged workflow installs the certificate/profile, performs manual App Store signing and exports an `.ipa`. Keep the certificate and profile backups secure. The unsigned iOS artifact produced for pull-request validation is not an App Store package.
+
+An App Store Connect API key is needed only if automating the upload to App Store Connect; it is not needed merely to build the signed IPA.
 
 ## Visual and legal assets requiring account-owner approval
 
