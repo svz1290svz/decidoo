@@ -10,14 +10,13 @@ if not path.exists():
     raise SystemExit(1)
 
 source = path.read_text()
+if "import java.util.Properties" not in source:
+    source = "import java.util.Properties\\nimport java.io.FileInputStream\\n\\n" + source
 if "keystorePropertiesFile" not in source:
     marker = "android {"
     if marker not in source:
         raise SystemExit("Could not locate android { block in generated Gradle file")
-    properties = """import java.util.Properties
-import java.io.FileInputStream
-
-val keystoreProperties = Properties()
+    properties = """val keystoreProperties = Properties()
 val keystorePropertiesFile = rootProject.file("key.properties")
 if (keystorePropertiesFile.exists()) {
     keystoreProperties.load(FileInputStream(keystorePropertiesFile))
