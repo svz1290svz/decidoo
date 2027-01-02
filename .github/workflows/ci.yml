@@ -61,8 +61,10 @@ jobs:
       - name: Enforce test result
         if: steps.tests.outcome == 'failure'
         run: exit 1
-      - name: Build Android APK
-        run: flutter build apk --debug
+      - name: Build Android APK with Decidoo API
+        run: >-
+          flutter build apk --debug
+          --dart-define=API_BASE_URL=https://decidoo-api.onrender.com
       - uses: actions/upload-artifact@v4
         with:
           name: decidoo-debug-apk
