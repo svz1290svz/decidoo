@@ -8,6 +8,10 @@ fail() {
 
 [[ -f pubspec.yaml ]] || fail "pubspec.yaml is missing"
 [[ -f docs/privacy-policy.md ]] || fail "Privacy policy is missing"
+[[ -f android/app/build.gradle.kts ]] || fail "Generated Android Gradle project is missing"
+[[ -f ios/Runner.xcodeproj/project.pbxproj ]] || fail "Generated iOS Xcode project is missing"
+grep -q 'applicationId = "com.decidoo.decidoo"' android/app/build.gradle.kts || fail "Android applicationId does not match the production store identifier"
+grep -q 'PRODUCT_BUNDLE_IDENTIFIER = com.decidoo.decidoo;' ios/Runner.xcodeproj/project.pbxproj || fail "iOS bundle identifier does not match the production store identifier"
 [[ -f store/google-play/en-US/full-description.txt ]] || fail "Google Play metadata is missing"
 [[ -f store/app-store/en-US/description.txt ]] || fail "App Store metadata is missing"
 

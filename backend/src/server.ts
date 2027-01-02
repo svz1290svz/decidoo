@@ -9,6 +9,7 @@ import { prisma } from './db.js';
 import { registerDecisionAgentRoutes } from './decision-agent-routes.js';
 import { registerDiscoveryRoutes } from './discovery-routes.js';
 import { registerEngagementRoutes } from './engagement-routes.js';
+import { registerGroupDecisionRoutes } from './group-decision-routes.js';
 import { registerMonetizationRoutes } from './monetization-routes.js';
 import { registerOwnerRoutes } from './owner-routes.js';
 import { registerPushDeviceRoutes } from './push-device-routes.js';
@@ -26,6 +27,7 @@ app.get('/v1', async () => ({ name:'Decidoo API',version:'1.1.0',principle:'Trus
 await app.register(registerAuthRoutes);
 await app.register(registerAccountRoutes);
 await app.register(registerEngagementRoutes);
+await app.register(registerGroupDecisionRoutes);
 await app.register(registerPushDeviceRoutes);
 await app.register(registerComplianceRoutes);
 await app.register(registerRestaurantRoutes);
