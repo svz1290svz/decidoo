@@ -127,8 +127,8 @@ class _GroupDecisionPageState extends State<GroupDecisionPage> {
     if (group == null) return;
     final minBudget = _minBudget.text.trim().isEmpty ? null : double.tryParse(_minBudget.text.replaceAll(',', '.'));
     final maxBudget = _maxBudget.text.trim().isEmpty ? null : double.tryParse(_maxBudget.text.replaceAll(',', '.'));
-    if (_allergens.text.trim().isNotEmpty && !_healthDataConsent) {
-      setState(() => _message = 'Alerjen bilgilerinizin grup üyeleriyle paylaşılması için açık rıza vermelisiniz.');
+    if ((_allergens.text.trim().isNotEmpty || _lactoseFree || _glutenFree) && !_healthDataConsent) {
+      setState(() => _message = 'Alerjen veya sağlıkla ilgili beslenme kısıtlarınızın grup üyeleriyle paylaşılması için açık rıza vermelisiniz.');
       return;
     }
     if ((_minBudget.text.trim().isNotEmpty && minBudget == null) ||
@@ -275,7 +275,7 @@ class _GroupDecisionPageState extends State<GroupDecisionPage> {
             value: _healthDataConsent,
             onChanged: (value) => setState(() => _healthDataConsent = value ?? false),
             controlAffinity: ListTileControlAffinity.leading,
-            title: const Text('Alerjen bilgisi girersem bunun sağlık verisi niteliği taşıyabileceğini ve bu gruptaki üyelerle paylaşılacağını anladım; açık rıza veriyorum.'),
+            title: const Text('Alerjen veya sağlıkla ilgili beslenme kısıtı girersem bunun sağlık verisi niteliği taşıyabileceğini ve bu gruptaki üyelerle paylaşılacağını anladım; açık rıza veriyorum.'),
           ),
           FilledButton(onPressed: _loading || group['status'] != 'OPEN' ? null : _savePreferences, child: const Text('Tercihlerimi kaydet')),
           const SizedBox(height: 8),
