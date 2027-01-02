@@ -185,9 +185,9 @@ export const registerRecommendationRoutes = async (
         (preference?.maxBudget == null ? undefined : Number(preference.maxBudget)),
       maxDistanceKm:
         parsed.data.maxDistanceKm ??
-        (preference?.maxDistanceKm == null
-          ? undefined
-          : Number(preference.maxDistanceKm)),
+        (parsed.data.latitude !== undefined && preference?.maxDistanceKm != null
+          ? Number(preference.maxDistanceKm)
+          : undefined),
       vegetarian: parsed.data.vegetarian ?? preference?.vegetarian ?? false,
       vegan: parsed.data.vegan ?? preference?.vegan ?? false,
       halalOnly: parsed.data.halalOnly ?? preference?.halalOnly ?? false,
