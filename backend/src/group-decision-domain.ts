@@ -43,8 +43,15 @@ export const isGroupMealEligible = (
     if (excludedIngredients.length > 0 && ingredients.length === 0) return false;
     if (containsDeclaredValue(declaredAllergens, allergens)) return false;
     if (containsDeclaredValue(excludedIngredients, ingredients)) return false;
-    if (preference.lactoseFree && (allergens.length === 0 || allergens.some((value) =>
-      value.includes('süt') || value.includes('lactose') || value.includes('milk')))) return false;
+    if (preference.lactoseFree) {
+      // Ingredient declarations are required; unknown ingredient data cannot be treated as lactose-free.
+      if (ingredients.length === 0) return false;
+      const dairyTerms = ['süt', 'sut', 'milk', 'lactose', 'laktoz', 'krema', 'cream',
+        'tereyağı', 'tereyagi', 'butter', 'peynir', 'cheese', 'yoğurt', 'yogurt',
+        'whey', 'peyniraltı suyu', 'peyniralti suyu'];
+      if ([...ingredients, ...allergens].some((value) =>
+        dairyTerms.some((term) => value.includes(term)))) return false;
+    }
     if (preference.vegan && !meal.isVegan) return false;
     if (preference.vegetarian && !(meal.isVegetarian || meal.isVegan)) return false;
     if (preference.glutenFree && !meal.isGlutenFree) return false;
