@@ -111,6 +111,13 @@ class ManagementApi {
     String? imageUrl,
     String? cuisine,
     String? mealType,
+    List<String> ingredients = const [],
+    List<String> allergens = const [],
+    List<String> tags = const [],
+    bool isVegetarian = false,
+    bool isVegan = false,
+    bool isGlutenFree = false,
+    bool isHalal = false,
   }) async {
     await _request(
       'POST',
@@ -125,13 +132,16 @@ class ManagementApi {
         if (imageUrl != null && imageUrl.isNotEmpty) 'imageUrl': imageUrl,
         if (cuisine != null && cuisine.isNotEmpty) 'cuisine': cuisine,
         if (mealType != null && mealType.isNotEmpty) 'mealType': mealType,
-        'ingredients': <String>[],
-        'allergens': <String>[],
-        'tags': <String>[],
+        'ingredients': ingredients,
+        'allergens': allergens,
+        'tags': tags,
+        'isVegetarian': isVegetarian,
+        'isVegan': isVegan,
+        'isGlutenFree': isGlutenFree,
+        'isHalal': isHalal,
       },
     );
   }
-
   Future<void> updateMeal({
     required String mealId,
     double? price,
