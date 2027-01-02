@@ -20,6 +20,17 @@ List<Map<String, dynamic>> parseDecisionResults(
   ];
 }
 
+List<Map<String, dynamic>> parseDiscoveryRestaurants(
+  Map<String, dynamic> data,
+) {
+  final restaurants = data['restaurants'];
+  if (restaurants is! List) return const [];
+  return restaurants
+      .whereType<Map>()
+      .map((item) => item.cast<String, dynamic>())
+      .toList(growable: false);
+}
+
 class AppApiException implements Exception {
   const AppApiException(this.code, {this.statusCode});
 
@@ -158,6 +169,51 @@ class AppApi {
       throw const FormatException('Expected a JSON object');
     }
     return decoded;
+  }
+
+  /// Finds nearby OpenStreetMap candidates through the Decidoo backend.
+  /// This endpoint is public; it does not require a signed-in user.
+  Future<List<Map<String, dynamic>>> discoverNearbyRestaurants({
+    required double latitude,
+    required double longitude,
+    double radiusKm = 3,
+    int limit = 50,
+  }) async {
+    final uri = Uri.parse('$baseUrl/v1/discovery/restaurants').replace(
+      queryParameters: {
+        'latitude': latitude.toString(),
+        'longitude': longitude.toString(),
+        'radiusKm': radiusKm.toString(),
+        'limit': limit.toString(),
+      },
+    );
+    try {
+      final request = await _client.getUrl(uri).timeout(_requestTimeout);
+      request.headers.set(HttpHeaders.acceptHeader, ContentType.json.mimeType);
+      final response = await request.close().timeout(_requestTimeout);
+      final raw = await response
+          .transform(utf8.decoder)
+          .join()
+          .timeout(_requestTimeout);
+      final payload = _decodePayload(raw);
+      if (response.statusCode < 200 || response.statusCode >= 300) {
+        throw AppApiException(
+          (payload['error'] ?? 'DISCOVERY_FAILED').toString(),
+          statusCode: response.statusCode,
+        );
+      }
+      return parseDiscoveryRestaurants(payload);
+    } on AppApiException {
+      rethrow;
+    } on TimeoutException {
+      throw const AppApiException('REQUEST_TIMEOUT');
+    } on SocketException {
+      throw const AppApiException('SERVICE_UNAVAILABLE');
+    } on HttpException {
+      throw const AppApiException('SERVICE_UNAVAILABLE');
+    } on FormatException {
+      throw const AppApiException('INVALID_SERVER_RESPONSE');
+    }
   }
 
   Future<List<Map<String, dynamic>>> restaurants({String? query}) async {
