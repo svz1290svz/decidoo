@@ -243,7 +243,9 @@ class _OwnerPanelState extends State<_OwnerPanel> {
   Future<void> _showCreateRestaurant() async {
     final name = TextEditingController();
     final address = TextEditingController();
-    final city = TextEditingController(text: 'Eskişehir');
+    final city = TextEditingController();
+    final latitude = TextEditingController();
+    final longitude = TextEditingController();
     final created = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
@@ -264,6 +266,17 @@ class _OwnerPanelState extends State<_OwnerPanel> {
                 controller: city,
                 decoration: const InputDecoration(labelText: 'Şehir'),
               ),
+              TextField(
+                controller: latitude,
+                keyboardType: const TextInputType.numberWithOptions(decimal: true, signed: true),
+                decoration: const InputDecoration(labelText: 'Enlem (latitude)'),
+              ),
+              TextField(
+                controller: longitude,
+                keyboardType: const TextInputType.numberWithOptions(decimal: true, signed: true),
+                decoration: const InputDecoration(labelText: 'Boylam (longitude)'),
+              ),
+              const Text('Restoranın gerçek koordinatlarını girin.'),
             ],
           ),
         ),
@@ -274,15 +287,21 @@ class _OwnerPanelState extends State<_OwnerPanel> {
           ),
           FilledButton(
             onPressed: () async {
-              if (name.text.trim().length < 2 || address.text.trim().isEmpty) {
+              final lat = double.tryParse(latitude.text.replaceAll(',', '.'));
+              final lon = double.tryParse(longitude.text.replaceAll(',', '.'));
+              if (name.text.trim().length < 2 ||
+                  address.text.trim().length < 5 ||
+                  city.text.trim().length < 2 ||
+                  lat == null || lon == null ||
+                  lat < -90 || lat > 90 || lon < -180 || lon > 180) {
                 return;
               }
               await widget.appApi.createRestaurant(
                 name: name.text.trim(),
                 addressLine: address.text.trim(),
                 city: city.text.trim(),
-                latitude: 39.7767,
-                longitude: 30.5206,
+                latitude: lat,
+                longitude: lon,
               );
               if (context.mounted) Navigator.pop(context, true);
             },
@@ -294,6 +313,8 @@ class _OwnerPanelState extends State<_OwnerPanel> {
     name.dispose();
     address.dispose();
     city.dispose();
+    latitude.dispose();
+    longitude.dispose();
     if (created == true && mounted) _reload();
   }
 
