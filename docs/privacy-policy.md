@@ -11,7 +11,7 @@ Depending on the features you use, Decidoo may process:
 - account information such as email address, display name, preferred language and authentication/session records;
 - food preferences, budget and distance preferences, favorites, recommendation history and interaction signals used to personalize results;
 - group decision membership, shared food preferences, votes and invitation-code activity when you use the group decision feature; group preferences are visible to members of that specific group;
-- optional allergen information entered for group recommendations, which may reveal health-related information. This information is shared with the group only after a separate explicit consent action and is used as a strict recommendation exclusion;
+- optional allergen information and health-related dietary restrictions (such as medically motivated gluten-free or lactose-free settings) entered for group recommendations. These may reveal health-related information and are shared with the group only after a separate explicit consent action; declared restrictions are used as strict recommendation exclusions;
 - restaurant information submitted by restaurant owners or staff;
 - device push-notification tokens and related device metadata when notifications are enabled;
 - approximate or precise location when you explicitly grant location permission, for nearby restaurant and distance-based recommendations;
