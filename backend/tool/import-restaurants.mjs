@@ -31,6 +31,10 @@ for (const [index, item] of catalog.entries()) {
   const addressLine = nonEmpty(item.addressLine, `restaurants[${index}].addressLine`);
   const latitude = Number(item.latitude);
   const longitude = Number(item.longitude);
+  const requestedStatus = item.status ?? 'PENDING_APPROVAL';
+  if (!['DRAFT', 'PENDING_APPROVAL'].includes(requestedStatus)) {
+    throw new Error(`restaurants[${index}].status must be DRAFT or PENDING_APPROVAL; imported records cannot be activated by the importer`);
+  }
   if (!Number.isFinite(latitude) || latitude < -90 || latitude > 90) {
     throw new Error(`restaurants[${index}].latitude is invalid`);
   }
@@ -55,7 +59,8 @@ for (const [index, item] of catalog.entries()) {
         latitude,
         longitude,
         currency: item.currency ?? 'TRY',
-        status: item.status ?? 'PENDING_APPROVAL',
+        status: requestedStatus,
+        isVerified: false,
       },
       create: {
         name,
