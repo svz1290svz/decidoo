@@ -172,6 +172,7 @@ class _LocalizedStoreReadyProductionAppState
     longitude.dispose();
     if (created == true && mounted) {
       await widget.controller.refreshSession();
+      if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text('Restoran taslağı oluşturuldu. Yönetim paneline geçiliyor.'),
