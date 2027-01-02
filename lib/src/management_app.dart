@@ -268,7 +268,10 @@ class _OwnerPanelState extends State<_OwnerPanel> {
               ),
               TextField(
                 controller: latitude,
-                keyboardType: const TextInputType.numberWithOptions(decimal: true, signed: true),
+                keyboardType: const TextInputType.numberWithOptions(
+                  decimal: true,
+                  signed: true,
+                ),
                 decoration: const InputDecoration(labelText: 'Enlem (latitude)'),
               ),
               TextField(
@@ -292,8 +295,12 @@ class _OwnerPanelState extends State<_OwnerPanel> {
               if (name.text.trim().length < 2 ||
                   address.text.trim().length < 5 ||
                   city.text.trim().length < 2 ||
-                  lat == null || lon == null ||
-                  lat < -90 || lat > 90 || lon < -180 || lon > 180) {
+                  lat == null ||
+                  lon == null ||
+                  lat < -90 ||
+                  lat > 90 ||
+                  lon < -180 ||
+                  lon > 180) {
                 return;
               }
               await widget.appApi.createRestaurant(
