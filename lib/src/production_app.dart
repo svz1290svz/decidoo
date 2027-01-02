@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'auth/auth_session_controller.dart';
 import 'services/app_api.dart';
+import 'services/location_service.dart';
 
 const _ink = Color(0xFF070A16);
 const _panel = Color(0xFF101426);
@@ -91,8 +92,37 @@ class _DiscoverPage extends StatefulWidget {
 
 class _DiscoverPageState extends State<_DiscoverPage> {
   final _searchController = TextEditingController();
+  final _locationService = LocationService();
   late Future<List<Map<String, dynamic>>> _restaurants =
       widget.api.restaurants();
+  Future<List<Map<String, dynamic>>>? _nearbyRestaurants;
+  bool _nearbyLoading = false;
+  String? _nearbyError;
+
+  Future<void> _findNearby() async {
+    setState(() {
+      _nearbyLoading = true;
+      _nearbyError = null;
+    });
+    try {
+      final location = await _locationService.currentLocation();
+      final restaurants = await widget.api.discoverNearbyRestaurants(
+        latitude: location.latitude,
+        longitude: location.longitude,
+      );
+      if (mounted) {
+        setState(() => _nearbyRestaurants = Future.value(restaurants));
+      }
+    } on LocationServiceException catch (error) {
+      if (mounted) setState(() => _nearbyError = error.code);
+    } on AppApiException catch (error) {
+      if (mounted) setState(() => _nearbyError = error.code);
+    } catch (_) {
+      if (mounted) setState(() => _nearbyError = 'DISCOVERY_FAILED');
+    } finally {
+      if (mounted) setState(() => _nearbyLoading = false);
+    }
+  }
 
   @override
   void dispose() {
@@ -136,6 +166,66 @@ class _DiscoverPageState extends State<_DiscoverPage> {
               border: const OutlineInputBorder(),
             ),
           ),
+          const SizedBox(height: 12),
+          OutlinedButton.icon(
+            onPressed: _nearbyLoading ? null : _findNearby,
+            icon: _nearbyLoading
+                ? const SizedBox.square(
+                    dimension: 18,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : const Icon(Icons.my_location),
+            label: Text(
+              _nearbyLoading
+                  ? 'Yakınındaki restoranlar aranıyor...'
+                  : 'Yakınımdaki restoranları bul',
+            ),
+          ),
+          if (_nearbyError != null) ...[
+            const SizedBox(height: 8),
+            _EmptyCard(
+              text: _nearbyError == 'LOCATION_PERMISSION_DENIED' ||
+                      _nearbyError == 'LOCATION_PERMISSION_DENIED_FOREVER'
+                  ? 'Yakındaki restoranları bulmak için konum izni gerekiyor.'
+                  : 'Yakındaki restoranlara şu anda ulaşılamıyor. Tekrar deneyin.',
+            ),
+          ],
+          if (_nearbyRestaurants != null) ...[
+            const SizedBox(height: 14),
+            const Text(
+              'Yakınındaki restoran adayları',
+              style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
+            ),
+            const SizedBox(height: 4),
+            const Text(
+              'OpenStreetMap verileri. İşletme bilgileri ve menüler henüz doğrulanmamıştır.',
+              style: TextStyle(color: _muted, fontSize: 12),
+            ),
+            const SizedBox(height: 8),
+            FutureBuilder<List<Map<String, dynamic>>>(
+              future: _nearbyRestaurants,
+              builder: (context, snapshot) {
+                if (snapshot.connectionState != ConnectionState.done) {
+                  return const Center(child: CircularProgressIndicator());
+                }
+                if (snapshot.hasError || snapshot.data!.isEmpty) {
+                  return const _EmptyCard(
+                    text: 'Bu konum çevresinde restoran adayı bulunamadı.',
+                  );
+                }
+                return Column(
+                  children: snapshot.data!
+                      .map((item) => _DiscoveryCandidateCard(restaurant: item))
+                      .toList(),
+                );
+              },
+            ),
+            const SizedBox(height: 6),
+            const Text(
+              'Harita verisi: © OpenStreetMap contributors',
+              style: TextStyle(color: _muted, fontSize: 11),
+            ),
+          ],
           const SizedBox(height: 18),
           FutureBuilder<List<Map<String, dynamic>>>(
             future: _restaurants,
@@ -500,6 +590,44 @@ class _AccountPageState extends State<_AccountPage> {
           label: const Text('Çıkış yap'),
         ),
       ],
+    );
+  }
+}
+
+class _DiscoveryCandidateCard extends StatelessWidget {
+  const _DiscoveryCandidateCard({required this.restaurant});
+
+  final Map<String, dynamic> restaurant;
+
+  @override
+  Widget build(BuildContext context) {
+    final address = restaurant['address']?.toString();
+    final district = restaurant['district']?.toString();
+    final city = restaurant['city']?.toString();
+    final location = [
+      if (address != null && address.isNotEmpty) address,
+      if (district != null && district.isNotEmpty) district,
+      if (city != null && city.isNotEmpty) city,
+    ].join(', ');
+
+    return Card(
+      margin: const EdgeInsets.only(bottom: 10),
+      child: ListTile(
+        leading: const CircleAvatar(child: Icon(Icons.restaurant_outlined)),
+        title: Text(
+          restaurant['name']?.toString() ?? 'Restoran adayı',
+          style: const TextStyle(fontWeight: FontWeight.w700),
+        ),
+        subtitle: Text(
+          [
+            if (location.isNotEmpty) location,
+            if (restaurant['cuisine'] != null)
+              restaurant['cuisine'].toString(),
+            'Doğrulanmamış işletme adayı',
+          ].join(' · '),
+        ),
+        isThreeLine: true,
+      ),
     );
   }
 }
