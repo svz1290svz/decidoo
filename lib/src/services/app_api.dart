@@ -214,10 +214,27 @@ class AppApi {
     }
   }
 
-  Future<List<Map<String, dynamic>>> restaurants({String? query}) async {
-    final suffix = query == null || query.trim().isEmpty
+  Future<List<Map<String, dynamic>>> pilotCities() async {
+    final data = await _cachedRequest(
+      'pilot_regions',
+      () => _request('GET', '/v1/regions/pilot'),
+      ttl: const Duration(hours: 24),
+    );
+    return (data['cities'] as List? ?? const [])
+        .cast<Map<String, dynamic>>();
+  }
+
+  Future<List<Map<String, dynamic>>> restaurants({
+    String? query,
+    String? city,
+  }) async {
+    final parameters = <String, String>{
+      if (query != null && query.trim().isNotEmpty) 'q': query.trim(),
+      if (city != null && city.trim().isNotEmpty) 'city': city.trim(),
+    };
+    final suffix = parameters.isEmpty
         ? ''
-        : '?q=${Uri.encodeQueryComponent(query.trim())}';
+        : '?\${Uri(queryParameters: parameters).query}';
     final data = await _cachedRequest(
       'restaurants_$suffix',
       () => _request('GET', '/v1/restaurants$suffix'),
