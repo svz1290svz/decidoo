@@ -62,6 +62,55 @@ class _LocalizedStoreReadyProductionAppState
     });
   }
 
+  Future<void> _showRestaurantRegistration() async {
+    final name = TextEditingController();
+    final address = TextEditingController();
+    final city = TextEditingController();
+    final latitude = TextEditingController();
+    final longitude = TextEditingController();
+    final created = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Restoran hesabı oluştur'),
+        content: SingleChildScrollView(
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            TextField(controller: name, decoration: const InputDecoration(labelText: 'Restoran adı')),
+            TextField(controller: address, decoration: const InputDecoration(labelText: 'Açık adres')),
+            TextField(controller: city, decoration: const InputDecoration(labelText: 'Şehir')),
+            TextField(controller: latitude, keyboardType: const TextInputType.numberWithOptions(decimal: true, signed: true), decoration: const InputDecoration(labelText: 'Enlem (latitude)')),
+            TextField(controller: longitude, keyboardType: const TextInputType.numberWithOptions(decimal: true, signed: true), decoration: const InputDecoration(labelText: 'Boylam (longitude)')),
+            const SizedBox(height: 8),
+            const Text('Konum koordinatlarını restoran adresinden doğrulayarak girin.'),
+          ]),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('Vazgeç')),
+          FilledButton(
+            onPressed: () async {
+              final lat = double.tryParse(latitude.text.replaceAll(',', '.'));
+              final lon = double.tryParse(longitude.text.replaceAll(',', '.'));
+              if (name.text.trim().length < 2 || address.text.trim().length < 5 || city.text.trim().length < 2 || lat == null || lon == null || lat < -90 || lat > 90 || lon < -180 || lon > 180) return;
+              try {
+                await _appApi.createRestaurant(name: name.text.trim(), addressLine: address.text.trim(), city: city.text.trim(), latitude: lat, longitude: lon);
+                if (dialogContext.mounted) Navigator.pop(dialogContext, true);
+              } catch (error) {
+                if (dialogContext.mounted) ScaffoldMessenger.of(dialogContext).showSnackBar(SnackBar(content: Text('Restoran kaydı oluşturulamadı: $error')));
+              }
+            },
+            child: const Text('Başvuruyu oluştur'),
+          ),
+        ],
+      ),
+    );
+    name.dispose(); address.dispose(); city.dispose(); latitude.dispose(); longitude.dispose();
+    if (created == true && mounted) {
+      final refreshed = await widget.controller.refreshSession();
+      if (!refreshed && mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Restoran hesabı oluşturuldu. Yeni yetki için tekrar giriş yapın.')));
+      }
+    }
+  }
+
   Future<void> _changeLanguage(String code) async {
     if (code == _language) return;
     setState(() => _language = code);
@@ -93,6 +142,7 @@ class _LocalizedStoreReadyProductionAppState
         language: _language,
         onLanguageChanged: _changeLanguage,
         onSync: _sync,
+        onOpenRestaurantRegistration: _showRestaurantRegistration,
       ),
     ];
 
@@ -657,6 +707,7 @@ class _AccountPage extends StatelessWidget {
     required this.language,
     required this.onLanguageChanged,
     required this.onSync,
+    required this.onOpenRestaurantRegistration,
   });
 
   final AuthSessionController controller;
@@ -664,6 +715,7 @@ class _AccountPage extends StatelessWidget {
   final String language;
   final Future<void> Function(String) onLanguageChanged;
   final Future<void> Function() onSync;
+  final Future<void> Function() onOpenRestaurantRegistration;
 
   @override
   Widget build(BuildContext context) => ListView(
@@ -707,6 +759,12 @@ class _AccountPage extends StatelessWidget {
             onPressed: onSync,
             icon: const Icon(Icons.sync),
             label: Text(strings.t('syncNow')),
+          ),
+          const SizedBox(height: 12),
+          OutlinedButton.icon(
+            onPressed: onOpenRestaurantRegistration,
+            icon: const Icon(Icons.storefront_outlined),
+            label: const Text('Restoran hesabı oluştur'),
           ),
           const SizedBox(height: 12),
           OutlinedButton.icon(
