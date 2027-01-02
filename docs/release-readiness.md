@@ -95,9 +95,15 @@ These must never be committed to GitHub:
 
 ### Android
 
-- production upload keystore
-- keystore password
-- key alias and key password
+Configure these GitHub Actions repository secrets before creating a production tag:
+
+- `ANDROID_KEYSTORE_BASE64`: base64-encoded production upload keystore file
+- `ANDROID_KEYSTORE_PASSWORD`
+- `ANDROID_KEY_ALIAS`
+- `ANDROID_KEY_PASSWORD`
+
+The release workflow uses the upload keystore for tagged production builds and fails closed if any secret is missing. Pull-request validation builds continue to use the debug signing key and are not store artifacts. Keep a separate secure backup of the upload keystore; losing it can block future app updates.
+
 - Google Play service-account credentials if automated upload is enabled
 
 ### Apple
@@ -120,7 +126,7 @@ These must never be committed to GitHub:
 
 1. Deploy the production backend and database.
 2. Publish the privacy policy and support page at stable HTTPS URLs.
-3. Set repository variable `PRODUCTION_API_BASE_URL` to the real production HTTPS API.
+3. The release workflow defaults `PRODUCTION_API_BASE_URL` to `https://decidoo-api.onrender.com`; set the repository variable only if the production API domain changes.
 4. Configure Firebase/APNs, email, signing and remaining production secrets.
 5. Run backend smoke tests against the production/staging environment.
 6. Create a tagged release only after the production API health/readiness endpoints pass.
