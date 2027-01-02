@@ -27,6 +27,8 @@ const CACHE_TTL_MS = 15 * 60 * 1000;
 const MIN_REQUEST_INTERVAL_MS = 5_000;
 const cache = new Map<string, CachedResult>();
 const lastRequestByClient = new Map<string, number>();
+const MAX_CACHE_ENTRIES = 500;
+const MAX_CLIENT_ENTRIES = 10_000;
 
 const clean = (value: string | undefined): string | null => {
   const trimmed = value?.trim();
@@ -70,6 +72,10 @@ export const registerDiscoveryRoutes = async (app: FastifyInstance): Promise<voi
         .send({ error: 'RATE_LIMITED', retryAfterSeconds: 5 });
     }
     lastRequestByClient.set(clientKey, now);
+    if (lastRequestByClient.size > MAX_CLIENT_ENTRIES) {
+      const oldestClient = lastRequestByClient.keys().next().value;
+      if (oldestClient) lastRequestByClient.delete(oldestClient);
+    }
 
     const radiusMeters = Math.round(radiusKm * 1000);
     const query = `[out:json][timeout:15];
@@ -83,7 +89,7 @@ out center tags ${limit};`;
         method: 'POST',
         headers: {
           'content-type': 'application/x-www-form-urlencoded;charset=UTF-8',
-          'user-agent': 'Decidoo/1.0 (restaurant discovery; https://decidoo.app)',
+          'user-agent': 'Decidoo/1.0 (restaurant discovery; https://github.com/svz1290svz/decidoo)',
           accept: 'application/json',
         },
         body: new URLSearchParams({ data: query }),
@@ -129,6 +135,10 @@ out center tags ${limit};`;
         })
         .filter((item): item is NonNullable<typeof item> => item !== null);
 
+      if (cache.size >= MAX_CACHE_ENTRIES) {
+        const oldestCacheKey = cache.keys().next().value;
+        if (oldestCacheKey) cache.delete(oldestCacheKey);
+      }
       cache.set(cacheKey, {
         expiresAt: Date.now() + CACHE_TTL_MS,
         restaurants,
