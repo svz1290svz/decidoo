@@ -9,6 +9,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import '../auth/auth_session_controller.dart';
+import 'api_config.dart';
 
 @pragma('vm:entry-point')
 Future<void> decidooFirebaseBackgroundHandler(RemoteMessage message) async {
@@ -23,10 +24,7 @@ class FirebasePushService {
   FirebasePushService(this.controller, {HttpClient? client})
       : _client = client ?? HttpClient();
 
-  static const _apiBaseUrl = String.fromEnvironment(
-    'API_BASE_URL',
-    defaultValue: 'http://10.0.2.2:3000',
-  );
+  static const _apiBaseUrl = ApiConfig.baseUrl;
 
   final AuthSessionController controller;
   final HttpClient _client;
