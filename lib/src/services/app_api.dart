@@ -423,9 +423,7 @@ class AppApi {
   }
 
   Future<void> submitRestaurant(String id) async {
-    await _request('PATCH', '/v1/owner/restaurants/$id', body: {
-      'status': 'PENDING_APPROVAL',
-    });
+    await _request('POST', '/v1/owner/restaurants/$id/submit');
   }
 
   Future<List<Map<String, dynamic>>> adminRestaurants({
