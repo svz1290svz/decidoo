@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - agent/ai-development-foundation
+      - agent/zero-budget-agent-workflow
     paths:
       - 'backend/**'
       - '.github/workflows/backend-ci.yml'
