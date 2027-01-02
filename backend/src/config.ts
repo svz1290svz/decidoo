@@ -14,6 +14,8 @@ const envSchema = z
     PAYMENT_CONFIRMATION_SECRET: z.string().min(32).optional(),
     WEATHER_API_BASE_URL: z.string().url().default('https://api.open-meteo.com/v1/forecast'),
     WEATHER_API_TIMEOUT_MS: z.coerce.number().int().min(250).max(10000).default(2500),
+    OVERPASS_API_URL: z.string().url().default('https://overpass.private.coffee/api/interpreter'),
+    OVERPASS_API_TIMEOUT_MS: z.coerce.number().int().min(1000).max(20000).default(15000),
   })
   .superRefine((value, context) => {
     if (value.NODE_ENV !== 'production') return;
