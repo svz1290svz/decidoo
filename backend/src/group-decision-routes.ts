@@ -95,6 +95,17 @@ export const registerGroupDecisionRoutes = async (app: FastifyInstance): Promise
     return { groups: memberships.map((item) => ({ ...item.group, memberCount: item.group._count.members })) };
   });
 
+  app.delete<{ Params: { id: string } }>('/v1/groups/:id/leave', async (request, reply) => {
+    let userId: string;
+    try { userId = userIdFromRequest(request); } catch { return reply.code(401).send({ error: 'AUTH_REQUIRED' }); }
+    const group = await prisma.decisionGroup.findUnique({ where: { id: request.params.id }, select: { ownerUserId: true } });
+    if (!group) return reply.code(404).send({ error: 'GROUP_NOT_FOUND' });
+    if (group.ownerUserId === userId) return reply.code(409).send({ error: 'OWNER_CANNOT_LEAVE' });
+    const result = await prisma.decisionGroupMember.deleteMany({ where: { groupId: request.params.id, userId } });
+    if (result.count === 0) return reply.code(404).send({ error: 'GROUP_NOT_FOUND' });
+    return reply.code(204).send();
+  });
+
   app.get<{ Params: { id: string } }>('/v1/groups/:id', async (request, reply) => {
     let userId: string;
     try { userId = userIdFromRequest(request); } catch { return reply.code(401).send({ error: 'AUTH_REQUIRED' }); }
