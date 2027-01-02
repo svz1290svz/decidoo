@@ -73,28 +73,91 @@ class _LocalizedStoreReadyProductionAppState
       builder: (dialogContext) => AlertDialog(
         title: const Text('Restoran hesabı oluştur'),
         content: SingleChildScrollView(
-          child: Column(mainAxisSize: MainAxisSize.min, children: [
-            TextField(controller: name, decoration: const InputDecoration(labelText: 'Restoran adı')),
-            TextField(controller: address, decoration: const InputDecoration(labelText: 'Açık adres')),
-            TextField(controller: city, decoration: const InputDecoration(labelText: 'Şehir')),
-            TextField(controller: latitude, keyboardType: const TextInputType.numberWithOptions(decimal: true, signed: true), decoration: const InputDecoration(labelText: 'Enlem (latitude)')),
-            TextField(controller: longitude, keyboardType: const TextInputType.numberWithOptions(decimal: true, signed: true), decoration: const InputDecoration(labelText: 'Boylam (longitude)')),
-            const SizedBox(height: 8),
-            const Text('Konum koordinatlarını restoran adresinden doğrulayarak girin.'),
-          ]),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextField(
+                controller: name,
+                decoration: const InputDecoration(labelText: 'Restoran adı'),
+              ),
+              TextField(
+                controller: address,
+                decoration: const InputDecoration(labelText: 'Açık adres'),
+              ),
+              TextField(
+                controller: city,
+                decoration: const InputDecoration(labelText: 'Şehir'),
+              ),
+              TextField(
+                controller: latitude,
+                keyboardType: const TextInputType.numberWithOptions(
+                  decimal: true,
+                  signed: true,
+                ),
+                decoration: const InputDecoration(
+                  labelText: 'Enlem (latitude)',
+                ),
+              ),
+              TextField(
+                controller: longitude,
+                keyboardType: const TextInputType.numberWithOptions(
+                  decimal: true,
+                  signed: true,
+                ),
+                decoration: const InputDecoration(
+                  labelText: 'Boylam (longitude)',
+                ),
+              ),
+              const SizedBox(height: 8),
+              const Text(
+                'Konum koordinatlarını restoran adresinden doğrulayarak girin.',
+              ),
+            ],
+          ),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('Vazgeç')),
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('Vazgeç'),
+          ),
           FilledButton(
             onPressed: () async {
-              final lat = double.tryParse(latitude.text.replaceAll(',', '.'));
-              final lon = double.tryParse(longitude.text.replaceAll(',', '.'));
-              if (name.text.trim().length < 2 || address.text.trim().length < 5 || city.text.trim().length < 2 || lat == null || lon == null || lat < -90 || lat > 90 || lon < -180 || lon > 180) return;
+              final lat = double.tryParse(
+                latitude.text.replaceAll(',', '.'),
+              );
+              final lon = double.tryParse(
+                longitude.text.replaceAll(',', '.'),
+              );
+              if (name.text.trim().length < 2 ||
+                  address.text.trim().length < 5 ||
+                  city.text.trim().length < 2 ||
+                  lat == null ||
+                  lon == null ||
+                  lat < -90 ||
+                  lat > 90 ||
+                  lon < -180 ||
+                  lon > 180) {
+                return;
+              }
               try {
-                await _appApi.createRestaurant(name: name.text.trim(), addressLine: address.text.trim(), city: city.text.trim(), latitude: lat, longitude: lon);
-                if (dialogContext.mounted) Navigator.pop(dialogContext, true);
+                await _appApi.createRestaurant(
+                  name: name.text.trim(),
+                  addressLine: address.text.trim(),
+                  city: city.text.trim(),
+                  latitude: lat,
+                  longitude: lon,
+                );
+                if (dialogContext.mounted) {
+                  Navigator.pop(dialogContext, true);
+                }
               } catch (error) {
-                if (dialogContext.mounted) ScaffoldMessenger.of(dialogContext).showSnackBar(SnackBar(content: Text('Restoran kaydı oluşturulamadı: $error')));
+                if (dialogContext.mounted) {
+                  ScaffoldMessenger.of(dialogContext).showSnackBar(
+                    SnackBar(
+                      content: Text('Restoran kaydı oluşturulamadı: $error'),
+                    ),
+                  );
+                }
               }
             },
             child: const Text('Başvuruyu oluştur'),
@@ -102,12 +165,17 @@ class _LocalizedStoreReadyProductionAppState
         ],
       ),
     );
-    name.dispose(); address.dispose(); city.dispose(); latitude.dispose(); longitude.dispose();
+    name.dispose();
+    address.dispose();
+    city.dispose();
+    latitude.dispose();
+    longitude.dispose();
     if (created == true && mounted) {
-      final refreshed = await widget.controller.refreshSession();
-      if (!refreshed && mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Restoran hesabı oluşturuldu. Yeni yetki için tekrar giriş yapın.')));
-      }
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Restoran taslağı oluşturuldu. Yönetim paneline geçiliyor.'),
+        ),
+      );
     }
   }
 
