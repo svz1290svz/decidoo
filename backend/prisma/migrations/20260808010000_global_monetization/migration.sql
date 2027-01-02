@@ -1,9 +1,9 @@
-CREATE TYPE "MonetizationChannel" AS ENUM ('BOOST','PER_ACTION','SMART_CAMPAIGN');
-CREATE TYPE "CampaignStatus" AS ENUM ('DRAFT','PENDING_PAYMENT','ACTIVE','PAUSED','COMPLETED','CANCELLED');
-CREATE TYPE "SubscriptionStatus" AS ENUM ('PENDING','ACTIVE','PAST_DUE','CANCELLED','EXPIRED');
-CREATE TYPE "LedgerEntryType" AS ENUM ('CHARGE','CREDIT','REFUND','ADJUSTMENT');
+DO $ BEGIN CREATE TYPE "MonetizationChannel" AS ENUM ('BOOST','PER_ACTION','SMART_CAMPAIGN'); EXCEPTION WHEN duplicate_object THEN NULL; END $;
+DO $ BEGIN CREATE TYPE "CampaignStatus" AS ENUM ('DRAFT','PENDING_PAYMENT','ACTIVE','PAUSED','COMPLETED','CANCELLED'); EXCEPTION WHEN duplicate_object THEN NULL; END $;
+DO $ BEGIN CREATE TYPE "SubscriptionStatus" AS ENUM ('PENDING','ACTIVE','PAST_DUE','CANCELLED','EXPIRED'); EXCEPTION WHEN duplicate_object THEN NULL; END $;
+DO $ BEGIN CREATE TYPE "LedgerEntryType" AS ENUM ('CHARGE','CREDIT','REFUND','ADJUSTMENT'); EXCEPTION WHEN duplicate_object THEN NULL; END $;
 
-CREATE TABLE "MonetizationCampaign" (
+CREATE TABLE IF NOT EXISTS "MonetizationCampaign" (
   "id" TEXT PRIMARY KEY,
   "restaurantId" TEXT NOT NULL,
   "name" TEXT NOT NULL,
@@ -23,10 +23,10 @@ CREATE TABLE "MonetizationCampaign" (
   "updatedAt" TIMESTAMP(3) NOT NULL,
   CONSTRAINT "MonetizationCampaign_restaurantId_fkey" FOREIGN KEY ("restaurantId") REFERENCES "Restaurant"("id") ON DELETE CASCADE
 );
-CREATE INDEX "MonetizationCampaign_restaurantId_status_idx" ON "MonetizationCampaign"("restaurantId","status");
-CREATE INDEX "MonetizationCampaign_status_startsAt_endsAt_idx" ON "MonetizationCampaign"("status","startsAt","endsAt");
+CREATE INDEX IF NOT EXISTS "MonetizationCampaign_restaurantId_status_idx" ON "MonetizationCampaign"("restaurantId","status");
+CREATE INDEX IF NOT EXISTS "MonetizationCampaign_status_startsAt_endsAt_idx" ON "MonetizationCampaign"("status","startsAt","endsAt");
 
-CREATE TABLE "RestaurantSubscription" (
+CREATE TABLE IF NOT EXISTS "RestaurantSubscription" (
   "id" TEXT PRIMARY KEY,
   "restaurantId" TEXT NOT NULL UNIQUE,
   "planCode" TEXT NOT NULL,
@@ -43,7 +43,7 @@ CREATE TABLE "RestaurantSubscription" (
   CONSTRAINT "RestaurantSubscription_restaurantId_fkey" FOREIGN KEY ("restaurantId") REFERENCES "Restaurant"("id") ON DELETE CASCADE
 );
 
-CREATE TABLE "BillableAction" (
+CREATE TABLE IF NOT EXISTS "BillableAction" (
   "id" TEXT PRIMARY KEY,
   "restaurantId" TEXT NOT NULL,
   "recommendationLogId" TEXT NOT NULL,
@@ -57,10 +57,10 @@ CREATE TABLE "BillableAction" (
   CONSTRAINT "BillableAction_restaurantId_fkey" FOREIGN KEY ("restaurantId") REFERENCES "Restaurant"("id") ON DELETE CASCADE,
   CONSTRAINT "BillableAction_recommendationLogId_fkey" FOREIGN KEY ("recommendationLogId") REFERENCES "RecommendationLog"("id") ON DELETE CASCADE
 );
-CREATE INDEX "BillableAction_restaurantId_createdAt_idx" ON "BillableAction"("restaurantId","createdAt");
-CREATE UNIQUE INDEX "BillableAction_recommendationLogId_action_key" ON "BillableAction"("recommendationLogId","action");
+CREATE INDEX IF NOT EXISTS "BillableAction_restaurantId_createdAt_idx" ON "BillableAction"("restaurantId","createdAt");
+CREATE UNIQUE INDEX IF NOT EXISTS "BillableAction_recommendationLogId_action_key" ON "BillableAction"("recommendationLogId","action");
 
-CREATE TABLE "BillingLedger" (
+CREATE TABLE IF NOT EXISTS "BillingLedger" (
   "id" TEXT PRIMARY KEY,
   "restaurantId" TEXT NOT NULL,
   "campaignId" TEXT,
@@ -74,4 +74,4 @@ CREATE TABLE "BillingLedger" (
   CONSTRAINT "BillingLedger_restaurantId_fkey" FOREIGN KEY ("restaurantId") REFERENCES "Restaurant"("id") ON DELETE CASCADE,
   CONSTRAINT "BillingLedger_campaignId_fkey" FOREIGN KEY ("campaignId") REFERENCES "MonetizationCampaign"("id") ON DELETE SET NULL
 );
-CREATE INDEX "BillingLedger_restaurantId_createdAt_idx" ON "BillingLedger"("restaurantId","createdAt");
+CREATE INDEX IF NOT EXISTS "BillingLedger_restaurantId_createdAt_idx" ON "BillingLedger"("restaurantId","createdAt");
