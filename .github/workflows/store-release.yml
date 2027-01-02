@@ -102,10 +102,10 @@ jobs:
             echo "ALLOW_DEMO=false" >> "$GITHUB_ENV"
             echo "ARTIFACT_NAME=decidoo-android-production" >> "$GITHUB_ENV"
           else
-            echo "API_BASE_URL=https://api.decidoo.invalid" >> "$GITHUB_ENV"
+            echo "API_BASE_URL=https://decidoo-api.onrender.com" >> "$GITHUB_ENV"
             echo "APP_ENV=staging" >> "$GITHUB_ENV"
-            echo "ALLOW_DEMO=true" >> "$GITHUB_ENV"
-            echo "ARTIFACT_NAME=decidoo-android-validation-demo" >> "$GITHUB_ENV"
+            echo "ALLOW_DEMO=false" >> "$GITHUB_ENV"
+            echo "ARTIFACT_NAME=decidoo-android-live-api-validation" >> "$GITHUB_ENV"
           fi
       - name: Build release AAB
         run: >-
@@ -160,10 +160,10 @@ jobs:
             echo "ALLOW_DEMO=false" >> "$GITHUB_ENV"
             echo "ARTIFACT_NAME=decidoo-ios-production-unsigned" >> "$GITHUB_ENV"
           else
-            echo "API_BASE_URL=https://api.decidoo.invalid" >> "$GITHUB_ENV"
+            echo "API_BASE_URL=https://decidoo-api.onrender.com" >> "$GITHUB_ENV"
             echo "APP_ENV=staging" >> "$GITHUB_ENV"
-            echo "ALLOW_DEMO=true" >> "$GITHUB_ENV"
-            echo "ARTIFACT_NAME=decidoo-ios-validation-demo" >> "$GITHUB_ENV"
+            echo "ALLOW_DEMO=false" >> "$GITHUB_ENV"
+            echo "ARTIFACT_NAME=decidoo-ios-live-api-validation-unsigned" >> "$GITHUB_ENV"
           fi
       - name: Build iOS release without signing
         run: |
