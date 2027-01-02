@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Configure a conditional Android release signing block in Flutter's generated Gradle project."""
 from pathlib import Path
+import re
 import sys
 
 path = Path("android/app/build.gradle.kts")
@@ -23,20 +24,21 @@ if (keystorePropertiesFile.exists()) {
     source = source.replace(marker, properties + marker, 1)
 
 if 'create("release")' not in source:
-    marker = "    buildTypes {"
-    if marker not in source:
+    match = re.search(r"(?m)^(\s*)buildTypes\s*\{", source)
+    if not match:
         raise SystemExit("Could not locate buildTypes block in generated Gradle file")
-    signing = """    signingConfigs {
-        create("release") {
-            keyAlias = keystoreProperties["keyAlias"] as String?
-            keyPassword = keystoreProperties["keyPassword"] as String?
-            storeFile = keystoreProperties["storeFile"]?.let { file(it as String) }
-            storePassword = keystoreProperties["storePassword"] as String?
-        }
-    }
+    indent = match.group(1)
+    signing = f"""{indent}signingConfigs {{
+{indent}    create("release") {{
+{indent}        keyAlias = keystoreProperties["keyAlias"] as String?
+{indent}        keyPassword = keystoreProperties["keyPassword"] as String?
+{indent}        storeFile = keystoreProperties["storeFile"]?.let {{ file(it as String) }}
+{indent}        storePassword = keystoreProperties["storePassword"] as String?
+{indent}    }}
+{indent}}}
 
 """
-    source = source.replace(marker, signing + marker, 1)
+    source = source[:match.start()] + signing + source[match.start():]
 
 debug_line = 'signingConfig = signingConfigs.getByName("debug")'
 conditional_line = 'signingConfig = if (keystorePropertiesFile.exists()) signingConfigs.getByName("release") else signingConfigs.getByName("debug")'
