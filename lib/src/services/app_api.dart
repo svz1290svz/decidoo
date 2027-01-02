@@ -20,53 +20,9 @@ List<Map<String, dynamic>> parseDecisionResults(
           .map((item) => item.cast<String, dynamic>()),
   ];
 
-  Future<Map<String, dynamic>> createDecisionGroup(String name) async {
-    final data = await _request('POST', '/v1/groups', body: {'name': name});
-    return (data['group'] as Map).cast<String, dynamic>();
-  }
-
-  Future<String> joinDecisionGroup(String inviteCode) async {
-    final data = await _request('POST', '/v1/groups/join', body: {'inviteCode': inviteCode});
-    return data['groupId'].toString();
-  }
-
-  Future<List<Map<String, dynamic>>> decisionGroups() async {
-    final data = await _request('GET', '/v1/groups');
-    return (data['groups'] as List? ?? const []).cast<Map<String, dynamic>>();
-  }
-
-  Future<Map<String, dynamic>> decisionGroup(String id) async {
-    final data = await _request('GET', '/v1/groups/$id');
-    return (data['group'] as Map).cast<String, dynamic>();
-  }
-
-  Future<Map<String, dynamic>> saveDecisionPreferences(
-    String id,
-    Map<String, dynamic> preferences,
-  ) async {
-    final data = await _request('PUT', '/v1/groups/$id/preferences', body: preferences);
-    return (data['preference'] as Map).cast<String, dynamic>();
-  }
-
-  Future<List<Map<String, dynamic>>> generateGroupRecommendations(String id) async {
-    final data = await _request('POST', '/v1/groups/$id/recommendations');
-    return (data['candidates'] as List? ?? const []).cast<Map<String, dynamic>>();
-  }
-
-  Future<void> voteDecisionGroup(String id, String candidateId) async {
-    await _request('POST', '/v1/groups/$id/votes', body: {'candidateId': candidateId});
-  }
-
-  Future<void> leaveDecisionGroup(String id) async {
-    await _request('DELETE', '/v1/groups/$id/leave');
-  }
-
-  Future<Map<String, dynamic>> closeDecisionGroup(String id) async {
-    final data = await _request('POST', '/v1/groups/$id/close');
-    return (data['group'] as Map).cast<String, dynamic>();
-  }
-
 }
+
+
 
 List<Map<String, dynamic>> parseDiscoveryRestaurants(
   Map<String, dynamic> data,
@@ -494,4 +450,51 @@ class AppApi {
       body: {'status': status},
     );
   }
+
+  Future<Map<String, dynamic>> createDecisionGroup(String name) async {
+    final data = await _request('POST', '/v1/groups', body: {'name': name});
+    return (data['group'] as Map).cast<String, dynamic>();
+  }
+
+  Future<String> joinDecisionGroup(String inviteCode) async {
+    final data = await _request('POST', '/v1/groups/join', body: {'inviteCode': inviteCode});
+    return data['groupId'].toString();
+  }
+
+  Future<List<Map<String, dynamic>>> decisionGroups() async {
+    final data = await _request('GET', '/v1/groups');
+    return (data['groups'] as List? ?? const []).cast<Map<String, dynamic>>();
+  }
+
+  Future<Map<String, dynamic>> decisionGroup(String id) async {
+    final data = await _request('GET', '/v1/groups/$id');
+    return (data['group'] as Map).cast<String, dynamic>();
+  }
+
+  Future<Map<String, dynamic>> saveDecisionPreferences(
+    String id,
+    Map<String, dynamic> preferences,
+  ) async {
+    final data = await _request('PUT', '/v1/groups/$id/preferences', body: preferences);
+    return (data['preference'] as Map).cast<String, dynamic>();
+  }
+
+  Future<List<Map<String, dynamic>>> generateGroupRecommendations(String id) async {
+    final data = await _request('POST', '/v1/groups/$id/recommendations');
+    return (data['candidates'] as List? ?? const []).cast<Map<String, dynamic>>();
+  }
+
+  Future<void> voteDecisionGroup(String id, String candidateId) async {
+    await _request('POST', '/v1/groups/$id/votes', body: {'candidateId': candidateId});
+  }
+
+  Future<void> leaveDecisionGroup(String id) async {
+    await _request('DELETE', '/v1/groups/$id/leave');
+  }
+
+  Future<Map<String, dynamic>> closeDecisionGroup(String id) async {
+    final data = await _request('POST', '/v1/groups/$id/close');
+    return (data['group'] as Map).cast<String, dynamic>();
+  }
+
 }
