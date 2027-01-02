@@ -44,7 +44,7 @@ export const isGroupMealEligible = (
     if (containsDeclaredValue(declaredAllergens, allergens)) return false;
     if (containsDeclaredValue(excludedIngredients, ingredients)) return false;
     if (preference.lactoseFree && (allergens.length === 0 || allergens.some((value) =>
-      value.includes('süt') || value.includes('lactose') || value.includes('milk'))) return false;
+      value.includes('süt') || value.includes('lactose') || value.includes('milk')))) return false;
     if (preference.vegan && !meal.isVegan) return false;
     if (preference.vegetarian && !(meal.isVegetarian || meal.isVegan)) return false;
     if (preference.glutenFree && !meal.isGlutenFree) return false;
