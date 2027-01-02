@@ -234,7 +234,7 @@ class AppApi {
     };
     final suffix = parameters.isEmpty
         ? ''
-        : '?\${Uri(queryParameters: parameters).query}';
+        : '?${Uri(queryParameters: parameters).query}';
     final data = await _cachedRequest(
       'restaurants_$suffix',
       () => _request('GET', '/v1/restaurants$suffix'),
