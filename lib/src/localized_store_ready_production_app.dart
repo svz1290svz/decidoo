@@ -302,11 +302,17 @@ class _DiscoverPage extends StatefulWidget {
 
 class _DiscoverPageState extends State<_DiscoverPage> {
   final _search = TextEditingController();
+  String _selectedCity = '';
+  late final Future<List<Map<String, dynamic>>> _pilotCities =
+      widget.appApi.pilotCities();
   late Future<List<Map<String, dynamic>>> _restaurants =
       widget.appApi.restaurants();
 
   void _reload() => setState(() {
-        _restaurants = widget.appApi.restaurants(query: _search.text.trim());
+        _restaurants = widget.appApi.restaurants(
+          query: _search.text.trim(),
+          city: _selectedCity.isEmpty ? null : _selectedCity,
+        );
       });
 
   @override
@@ -321,6 +327,36 @@ class _DiscoverPageState extends State<_DiscoverPage> {
         children: [
           _Header(title: 'DECIDOO', subtitle: widget.strings.t('discoverSubtitle')),
           const SizedBox(height: 16),
+          FutureBuilder<List<Map<String, dynamic>>>(
+            future: _pilotCities,
+            builder: (context, snapshot) {
+              if (!snapshot.hasData) return const _LoadingCard();
+              final cities = snapshot.data!;
+              return DropdownButtonFormField<String>(
+                value: _selectedCity,
+                isExpanded: true,
+                decoration: const InputDecoration(
+                  labelText: 'Pilot şehri',
+                  border: OutlineInputBorder(),
+                ),
+                items: [
+                  const DropdownMenuItem<String>(
+                    value: '',
+                    child: Text('Tüm büyükşehirler'),
+                  ),
+                  ...cities.map((city) => DropdownMenuItem<String>(
+                        value: city['name'].toString(),
+                        child: Text(city['name'].toString()),
+                      )),
+                ],
+                onChanged: (value) {
+                  setState(() => _selectedCity = value ?? '');
+                  _reload();
+                },
+              );
+            },
+          ),
+          const SizedBox(height: 12),
           SearchBar(
             controller: _search,
             hintText: widget.strings.t('searchHint'),
