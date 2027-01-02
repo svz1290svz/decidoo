@@ -61,6 +61,7 @@ enum ConsentType {
   MARKETING_EMAIL
   MARKETING_PUSH
   LOCATION_PROCESSING
+  GROUP_HEALTH_DATA
 }
 
 enum DataRequestType {
