@@ -69,4 +69,6 @@ Replace every placeholder with verified source data before import. The example i
 
 ## Initial launch geography
 
-No launch city or region has been selected yet. Do not scrape or bulk-import a guessed city. Choose a pilot geography before building the first verified restaurant cohort.
+The pilot geography is all 30 metropolitan municipalities in Türkiye, including their districts. The canonical city/district catalog is maintained in `backend/src/pilot-regions.ts` and is exposed by `GET /v1/regions/pilot`. Its names are based on the Union of Municipalities of Türkiye source page: https://www.tbb.gov.tr/tr/buyuksehir-belediyeleri.
+
+All 30 cities are enabled for geographic discovery, but their restaurant/menu data status starts as `NOT_COLLECTED`. This is intentional: pilot coverage is not a claim that verified restaurants exist in every city. Only restaurants that pass the source, menu, price, allergen and admin-approval checks above may appear in public discovery. Import records remain `PENDING_APPROVAL` and `isVerified=false` until approved.
