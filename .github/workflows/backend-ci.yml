@@ -5,6 +5,7 @@ on:
     branches:
       - agent/ai-development-foundation
       - agent/zero-budget-agent-workflow
+      - agent/zero-budget-backend-validation
     paths:
       - 'backend/**'
       - '.github/workflows/backend-ci.yml'
