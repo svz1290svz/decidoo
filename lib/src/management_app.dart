@@ -243,7 +243,9 @@ class _OwnerPanelState extends State<_OwnerPanel> {
   Future<void> _showCreateRestaurant() async {
     final name = TextEditingController();
     final address = TextEditingController();
-    final city = TextEditingController(text: 'Eskişehir');
+    final city = TextEditingController();
+    final latitude = TextEditingController();
+    final longitude = TextEditingController();
     final created = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
@@ -264,6 +266,20 @@ class _OwnerPanelState extends State<_OwnerPanel> {
                 controller: city,
                 decoration: const InputDecoration(labelText: 'Şehir'),
               ),
+              TextField(
+                controller: latitude,
+                keyboardType: const TextInputType.numberWithOptions(
+                  decimal: true,
+                  signed: true,
+                ),
+                decoration: const InputDecoration(labelText: 'Enlem (latitude)'),
+              ),
+              TextField(
+                controller: longitude,
+                keyboardType: const TextInputType.numberWithOptions(decimal: true, signed: true),
+                decoration: const InputDecoration(labelText: 'Boylam (longitude)'),
+              ),
+              const Text('Restoranın gerçek koordinatlarını girin.'),
             ],
           ),
         ),
@@ -274,15 +290,25 @@ class _OwnerPanelState extends State<_OwnerPanel> {
           ),
           FilledButton(
             onPressed: () async {
-              if (name.text.trim().length < 2 || address.text.trim().isEmpty) {
+              final lat = double.tryParse(latitude.text.replaceAll(',', '.'));
+              final lon = double.tryParse(longitude.text.replaceAll(',', '.'));
+              if (name.text.trim().length < 2 ||
+                  address.text.trim().length < 5 ||
+                  city.text.trim().length < 2 ||
+                  lat == null ||
+                  lon == null ||
+                  lat < -90 ||
+                  lat > 90 ||
+                  lon < -180 ||
+                  lon > 180) {
                 return;
               }
               await widget.appApi.createRestaurant(
                 name: name.text.trim(),
                 addressLine: address.text.trim(),
                 city: city.text.trim(),
-                latitude: 39.7767,
-                longitude: 30.5206,
+                latitude: lat,
+                longitude: lon,
               );
               if (context.mounted) Navigator.pop(context, true);
             },
@@ -294,6 +320,8 @@ class _OwnerPanelState extends State<_OwnerPanel> {
     name.dispose();
     address.dispose();
     city.dispose();
+    latitude.dispose();
+    longitude.dispose();
     if (created == true && mounted) _reload();
   }
 
@@ -337,43 +365,132 @@ class _OwnerPanelState extends State<_OwnerPanel> {
   ) async {
     final name = TextEditingController();
     final price = TextEditingController();
+    final description = TextEditingController();
+    final imageUrl = TextEditingController();
+    final cuisine = TextEditingController();
+    final mealType = TextEditingController();
+    final ingredients = TextEditingController();
+    final allergens = TextEditingController();
+    final tags = TextEditingController();
+    var isVegetarian = false;
+    var isVegan = false;
+    var isGlutenFree = false;
+    var isHalal = false;
     String? categoryId =
         categories.isEmpty ? null : categories.first['id']?.toString();
+
     final saved = await showDialog<bool>(
       context: context,
       builder: (context) => StatefulBuilder(
         builder: (context, setDialogState) => AlertDialog(
           title: const Text('Yemek ekle'),
-          content: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                TextField(
-                  controller: name,
-                  decoration: const InputDecoration(labelText: 'Yemek adı'),
-                ),
-                TextField(
-                  controller: price,
-                  keyboardType:
-                      const TextInputType.numberWithOptions(decimal: true),
-                  decoration: InputDecoration(labelText: 'Fiyat ($currency)'),
-                ),
-                if (categories.isNotEmpty)
-                  DropdownButtonFormField<String>(
-                    initialValue: categoryId,
-                    decoration: const InputDecoration(labelText: 'Kategori'),
-                    items: categories
-                        .map(
-                          (item) => DropdownMenuItem(
-                            value: item['id'].toString(),
-                            child: Text(item['name']?.toString() ?? 'Kategori'),
-                          ),
-                        )
-                        .toList(),
-                    onChanged: (value) =>
-                        setDialogState(() => categoryId = value),
+          content: SizedBox(
+            width: 480,
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  TextField(
+                    controller: name,
+                    decoration: const InputDecoration(labelText: 'Yemek adı'),
                   ),
-              ],
+                  TextField(
+                    controller: price,
+                    keyboardType:
+                        const TextInputType.numberWithOptions(decimal: true),
+                    decoration: InputDecoration(labelText: 'Fiyat ($currency)'),
+                  ),
+                  TextField(
+                    controller: description,
+                    maxLines: 3,
+                    decoration: const InputDecoration(labelText: 'Açıklama'),
+                  ),
+                  TextField(
+                    controller: imageUrl,
+                    decoration: const InputDecoration(
+                      labelText: 'Fotoğraf bağlantısı (URL)',
+                    ),
+                  ),
+                  TextField(
+                    controller: cuisine,
+                    decoration: const InputDecoration(labelText: 'Mutfak türü'),
+                  ),
+                  TextField(
+                    controller: mealType,
+                    decoration: const InputDecoration(
+                      labelText: 'Öğün türü (kahvaltı, öğle, akşam...)',
+                    ),
+                  ),
+                  TextField(
+                    controller: ingredients,
+                    decoration: const InputDecoration(
+                      labelText: 'İçindekiler (virgülle ayırın)',
+                    ),
+                  ),
+                  TextField(
+                    controller: allergens,
+                    decoration: const InputDecoration(
+                      labelText: 'Alerjenler (virgülle ayırın)',
+                    ),
+                  ),
+                  TextField(
+                    controller: tags,
+                    decoration: const InputDecoration(
+                      labelText: 'Etiketler (virgülle ayırın)',
+                    ),
+                  ),
+                  if (categories.isNotEmpty)
+                    DropdownButtonFormField<String>(
+                      initialValue: categoryId,
+                      decoration:
+                          const InputDecoration(labelText: 'Kategori'),
+                      items: categories
+                          .map(
+                            (item) => DropdownMenuItem(
+                              value: item['id'].toString(),
+                              child: Text(
+                                item['name']?.toString() ?? 'Kategori',
+                              ),
+                            ),
+                          )
+                          .toList(),
+                      onChanged: (value) =>
+                          setDialogState(() => categoryId = value),
+                    ),
+                  CheckboxListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: const Text('Vejetaryen'),
+                    value: isVegetarian,
+                    onChanged: (value) => setDialogState(
+                      () => isVegetarian = value ?? false,
+                    ),
+                  ),
+                  CheckboxListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: const Text('Vegan'),
+                    value: isVegan,
+                    onChanged: (value) => setDialogState(
+                      () => isVegan = value ?? false,
+                    ),
+                  ),
+                  CheckboxListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: const Text('Glutensiz'),
+                    value: isGlutenFree,
+                    onChanged: (value) => setDialogState(
+                      () => isGlutenFree = value ?? false,
+                    ),
+                  ),
+                  CheckboxListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: const Text('Helal'),
+                    value: isHalal,
+                    onChanged: (value) => setDialogState(
+                      () => isHalal = value ?? false,
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
           actions: [
@@ -383,19 +500,49 @@ class _OwnerPanelState extends State<_OwnerPanel> {
             ),
             FilledButton(
               onPressed: () async {
-                final parsed =
+                final parsedPrice =
                     double.tryParse(price.text.replaceAll(',', '.'));
+                final image = imageUrl.text.trim();
+                final parsedImage = image.isEmpty ? null : Uri.tryParse(image);
                 if (name.text.trim().length < 2 ||
-                    parsed == null ||
-                    parsed <= 0) {
+                    parsedPrice == null ||
+                    parsedPrice <= 0 ||
+                    (image.isNotEmpty &&
+                        (parsedImage == null ||
+                            !parsedImage.hasScheme ||
+                            parsedImage.host.isEmpty))) {
                   return;
                 }
+
+                List<String> splitValues(String value) => value
+                    .split(',')
+                    .map((item) => item.trim())
+                    .where((item) => item.isNotEmpty)
+                    .toSet()
+                    .toList();
+
                 await widget.api.createMeal(
                   restaurantId: restaurantId,
                   categoryId: categoryId,
                   name: name.text.trim(),
-                  price: parsed,
+                  price: parsedPrice,
                   currency: currency,
+                  description: description.text.trim().isEmpty
+                      ? null
+                      : description.text.trim(),
+                  imageUrl: image.isEmpty ? null : image,
+                  cuisine:
+                      cuisine.text.trim().isEmpty ? null : cuisine.text.trim(),
+                  mealType: mealType.text.trim().isEmpty
+                      ? null
+                      : mealType.text.trim(),
+                  ingredients: splitValues(ingredients.text),
+                  allergens: splitValues(allergens.text),
+                  tags: splitValues(tags.text),
+                  isVegetarian: isVegetarian,
+                  isVegan: isVegan,
+                  isGlutenFree: isGlutenFree,
+                  isHalal: isHalal,
                 );
                 if (context.mounted) Navigator.pop(context, true);
               },
@@ -405,8 +552,16 @@ class _OwnerPanelState extends State<_OwnerPanel> {
         ),
       ),
     );
+
     name.dispose();
     price.dispose();
+    description.dispose();
+    imageUrl.dispose();
+    cuisine.dispose();
+    mealType.dispose();
+    ingredients.dispose();
+    allergens.dispose();
+    tags.dispose();
     if (saved == true && mounted) _reload();
   }
 
