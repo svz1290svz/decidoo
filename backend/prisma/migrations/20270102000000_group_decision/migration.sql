@@ -1,8 +1,12 @@
 ALTER TYPE "ConsentType" ADD VALUE IF NOT EXISTS 'GROUP_HEALTH_DATA';
 
-CREATE TYPE "DecisionGroupStatus" AS ENUM ('OPEN', 'VOTING', 'COMPLETED', 'CANCELLED');
+DO $$ BEGIN
+  CREATE TYPE "DecisionGroupStatus" AS ENUM ('OPEN', 'VOTING', 'COMPLETED', 'CANCELLED');
+EXCEPTION
+  WHEN duplicate_object THEN NULL;
+END $$;
 
-CREATE TABLE "DecisionGroup" (
+CREATE TABLE IF NOT EXISTS "DecisionGroup" (
     "id" TEXT NOT NULL,
     "name" TEXT NOT NULL,
     "inviteCode" TEXT NOT NULL,
@@ -15,7 +19,7 @@ CREATE TABLE "DecisionGroup" (
     CONSTRAINT "DecisionGroup_pkey" PRIMARY KEY ("id")
 );
 
-CREATE TABLE "DecisionGroupMember" (
+CREATE TABLE IF NOT EXISTS "DecisionGroupMember" (
     "id" TEXT NOT NULL,
     "groupId" TEXT NOT NULL,
     "userId" TEXT NOT NULL,
@@ -24,7 +28,7 @@ CREATE TABLE "DecisionGroupMember" (
     CONSTRAINT "DecisionGroupMember_pkey" PRIMARY KEY ("id")
 );
 
-CREATE TABLE "DecisionPreference" (
+CREATE TABLE IF NOT EXISTS "DecisionPreference" (
     "id" TEXT NOT NULL,
     "memberId" TEXT NOT NULL,
     "minBudget" DECIMAL(10,2),
@@ -42,7 +46,7 @@ CREATE TABLE "DecisionPreference" (
     CONSTRAINT "DecisionPreference_pkey" PRIMARY KEY ("id")
 );
 
-CREATE TABLE "DecisionCandidate" (
+CREATE TABLE IF NOT EXISTS "DecisionCandidate" (
     "id" TEXT NOT NULL,
     "groupId" TEXT NOT NULL,
     "restaurantId" TEXT NOT NULL,
@@ -53,7 +57,7 @@ CREATE TABLE "DecisionCandidate" (
     CONSTRAINT "DecisionCandidate_pkey" PRIMARY KEY ("id")
 );
 
-CREATE TABLE "DecisionVote" (
+CREATE TABLE IF NOT EXISTS "DecisionVote" (
     "id" TEXT NOT NULL,
     "groupId" TEXT NOT NULL,
     "memberId" TEXT NOT NULL,
@@ -63,56 +67,63 @@ CREATE TABLE "DecisionVote" (
     CONSTRAINT "DecisionVote_pkey" PRIMARY KEY ("id")
 );
 
-CREATE UNIQUE INDEX "DecisionGroup_inviteCode_key" ON "DecisionGroup"("inviteCode");
-CREATE INDEX "DecisionGroup_ownerUserId_createdAt_idx" ON "DecisionGroup"("ownerUserId", "createdAt");
-CREATE INDEX "DecisionGroup_status_expiresAt_idx" ON "DecisionGroup"("status", "expiresAt");
+CREATE UNIQUE INDEX IF NOT EXISTS "DecisionGroup_inviteCode_key" ON "DecisionGroup"("inviteCode");
+CREATE INDEX IF NOT EXISTS "DecisionGroup_ownerUserId_createdAt_idx" ON "DecisionGroup"("ownerUserId", "createdAt");
+CREATE INDEX IF NOT EXISTS "DecisionGroup_status_expiresAt_idx" ON "DecisionGroup"("status", "expiresAt");
+CREATE UNIQUE INDEX IF NOT EXISTS "DecisionGroupMember_groupId_userId_key" ON "DecisionGroupMember"("groupId", "userId");
+CREATE INDEX IF NOT EXISTS "DecisionGroupMember_userId_joinedAt_idx" ON "DecisionGroupMember"("userId", "joinedAt");
+CREATE UNIQUE INDEX IF NOT EXISTS "DecisionPreference_memberId_key" ON "DecisionPreference"("memberId");
+CREATE INDEX IF NOT EXISTS "DecisionCandidate_groupId_compatibilityScore_idx" ON "DecisionCandidate"("groupId", "compatibilityScore");
+CREATE UNIQUE INDEX IF NOT EXISTS "DecisionVote_memberId_key" ON "DecisionVote"("memberId");
+CREATE INDEX IF NOT EXISTS "DecisionVote_groupId_candidateId_idx" ON "DecisionVote"("groupId", "candidateId");
 
-CREATE UNIQUE INDEX "DecisionGroupMember_groupId_userId_key" ON "DecisionGroupMember"("groupId", "userId");
-CREATE INDEX "DecisionGroupMember_userId_joinedAt_idx" ON "DecisionGroupMember"("userId", "joinedAt");
-
-CREATE UNIQUE INDEX "DecisionPreference_memberId_key" ON "DecisionPreference"("memberId");
-
-CREATE INDEX "DecisionCandidate_groupId_compatibilityScore_idx" ON "DecisionCandidate"("groupId", "compatibilityScore");
-
-CREATE UNIQUE INDEX "DecisionVote_memberId_key" ON "DecisionVote"("memberId");
-CREATE INDEX "DecisionVote_groupId_candidateId_idx" ON "DecisionVote"("groupId", "candidateId");
-
-ALTER TABLE "DecisionGroup"
-  ADD CONSTRAINT "DecisionGroup_ownerUserId_fkey"
-  FOREIGN KEY ("ownerUserId") REFERENCES "User"("id") ON DELETE CASCADE ON UPDATE CASCADE;
-
-ALTER TABLE "DecisionGroupMember"
-  ADD CONSTRAINT "DecisionGroupMember_groupId_fkey"
-  FOREIGN KEY ("groupId") REFERENCES "DecisionGroup"("id") ON DELETE CASCADE ON UPDATE CASCADE;
-
-ALTER TABLE "DecisionGroupMember"
-  ADD CONSTRAINT "DecisionGroupMember_userId_fkey"
-  FOREIGN KEY ("userId") REFERENCES "User"("id") ON DELETE CASCADE ON UPDATE CASCADE;
-
-ALTER TABLE "DecisionPreference"
-  ADD CONSTRAINT "DecisionPreference_memberId_fkey"
-  FOREIGN KEY ("memberId") REFERENCES "DecisionGroupMember"("id") ON DELETE CASCADE ON UPDATE CASCADE;
-
-ALTER TABLE "DecisionCandidate"
-  ADD CONSTRAINT "DecisionCandidate_groupId_fkey"
-  FOREIGN KEY ("groupId") REFERENCES "DecisionGroup"("id") ON DELETE CASCADE ON UPDATE CASCADE;
-
-ALTER TABLE "DecisionCandidate"
-  ADD CONSTRAINT "DecisionCandidate_restaurantId_fkey"
-  FOREIGN KEY ("restaurantId") REFERENCES "Restaurant"("id") ON DELETE CASCADE ON UPDATE CASCADE;
-
-ALTER TABLE "DecisionCandidate"
-  ADD CONSTRAINT "DecisionCandidate_mealId_fkey"
-  FOREIGN KEY ("mealId") REFERENCES "Meal"("id") ON DELETE SET NULL ON UPDATE CASCADE;
-
-ALTER TABLE "DecisionVote"
-  ADD CONSTRAINT "DecisionVote_groupId_fkey"
-  FOREIGN KEY ("groupId") REFERENCES "DecisionGroup"("id") ON DELETE CASCADE ON UPDATE CASCADE;
-
-ALTER TABLE "DecisionVote"
-  ADD CONSTRAINT "DecisionVote_memberId_fkey"
-  FOREIGN KEY ("memberId") REFERENCES "DecisionGroupMember"("id") ON DELETE CASCADE ON UPDATE CASCADE;
-
-ALTER TABLE "DecisionVote"
-  ADD CONSTRAINT "DecisionVote_candidateId_fkey"
-  FOREIGN KEY ("candidateId") REFERENCES "DecisionCandidate"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'DecisionGroup_ownerUserId_fkey') THEN
+    ALTER TABLE "DecisionGroup" ADD CONSTRAINT "DecisionGroup_ownerUserId_fkey" FOREIGN KEY ("ownerUserId") REFERENCES "User"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+  END IF;
+END $$;
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'DecisionGroupMember_groupId_fkey') THEN
+    ALTER TABLE "DecisionGroupMember" ADD CONSTRAINT "DecisionGroupMember_groupId_fkey" FOREIGN KEY ("groupId") REFERENCES "DecisionGroup"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+  END IF;
+END $$;
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'DecisionGroupMember_userId_fkey') THEN
+    ALTER TABLE "DecisionGroupMember" ADD CONSTRAINT "DecisionGroupMember_userId_fkey" FOREIGN KEY ("userId") REFERENCES "User"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+  END IF;
+END $$;
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'DecisionPreference_memberId_fkey') THEN
+    ALTER TABLE "DecisionPreference" ADD CONSTRAINT "DecisionPreference_memberId_fkey" FOREIGN KEY ("memberId") REFERENCES "DecisionGroupMember"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+  END IF;
+END $$;
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'DecisionCandidate_groupId_fkey') THEN
+    ALTER TABLE "DecisionCandidate" ADD CONSTRAINT "DecisionCandidate_groupId_fkey" FOREIGN KEY ("groupId") REFERENCES "DecisionGroup"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+  END IF;
+END $$;
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'DecisionCandidate_restaurantId_fkey') THEN
+    ALTER TABLE "DecisionCandidate" ADD CONSTRAINT "DecisionCandidate_restaurantId_fkey" FOREIGN KEY ("restaurantId") REFERENCES "Restaurant"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+  END IF;
+END $$;
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'DecisionCandidate_mealId_fkey') THEN
+    ALTER TABLE "DecisionCandidate" ADD CONSTRAINT "DecisionCandidate_mealId_fkey" FOREIGN KEY ("mealId") REFERENCES "Meal"("id") ON DELETE SET NULL ON UPDATE CASCADE;
+  END IF;
+END $$;
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'DecisionVote_groupId_fkey') THEN
+    ALTER TABLE "DecisionVote" ADD CONSTRAINT "DecisionVote_groupId_fkey" FOREIGN KEY ("groupId") REFERENCES "DecisionGroup"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+  END IF;
+END $$;
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'DecisionVote_memberId_fkey') THEN
+    ALTER TABLE "DecisionVote" ADD CONSTRAINT "DecisionVote_memberId_fkey" FOREIGN KEY ("memberId") REFERENCES "DecisionGroupMember"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+  END IF;
+END $$;
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'DecisionVote_candidateId_fkey') THEN
+    ALTER TABLE "DecisionVote" ADD CONSTRAINT "DecisionVote_candidateId_fkey" FOREIGN KEY ("candidateId") REFERENCES "DecisionCandidate"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+  END IF;
+END $$;
