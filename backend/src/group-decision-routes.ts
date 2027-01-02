@@ -233,7 +233,8 @@ export const registerGroupDecisionRoutes = async (app: FastifyInstance): Promise
     const group = await prisma.decisionGroup.findUnique({ where: { id: request.params.id }, include: { candidates: { include: { votes: true } } } });
     if (!group) return reply.code(404).send({ error: 'GROUP_NOT_FOUND' });
     if (group.ownerUserId !== userId) return reply.code(403).send({ error: 'FORBIDDEN' });
-    if (group.status !== DecisionGroupStatus.VOTING) return reply.code(409).send({ error: 'VOTING_NOT_OPEN' });
+    if (group.status !== DecisionGroupStatus.VOTING || group.expiresAt <= new Date()) return reply.code(409).send({ error: 'VOTING_NOT_OPEN' });
+    if (group.candidates.length === 0) return reply.code(409).send({ error: 'NO_CANDIDATES' });
     const winner = [...group.candidates].sort((a, b) => b.votes.length - a.votes.length || Number(b.compatibilityScore) - Number(a.compatibilityScore))[0];
     const updated = await prisma.decisionGroup.update({ where: { id: group.id }, data: { status: DecisionGroupStatus.COMPLETED, winnerCandidateId: winner?.id ?? null } });
     return { group: updated, winnerCandidateId: winner?.id ?? null, voteCounts: group.candidates.map((candidate) => ({ candidateId: candidate.id, votes: candidate.votes.length })) };
