@@ -21,7 +21,6 @@ void main() {
       isEmpty,
     );
   });
-}
 
   test('OpenStreetMap discovery response parses restaurant candidates', () {
     final restaurants = parseDiscoveryRestaurants({
@@ -39,3 +38,4 @@ void main() {
   test('OpenStreetMap discovery response without candidates is empty', () {
     expect(parseDiscoveryRestaurants({'restaurants': null}), isEmpty);
   });
+}
