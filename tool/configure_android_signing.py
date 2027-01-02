@@ -14,10 +14,13 @@ if "keystorePropertiesFile" not in source:
     marker = "android {"
     if marker not in source:
         raise SystemExit("Could not locate android { block in generated Gradle file")
-    properties = """val keystoreProperties = java.util.Properties()
+    properties = """import java.util.Properties
+import java.io.FileInputStream
+
+val keystoreProperties = Properties()
 val keystorePropertiesFile = rootProject.file("key.properties")
 if (keystorePropertiesFile.exists()) {
-    keystoreProperties.load(java.io.FileInputStream(keystorePropertiesFile))
+    keystoreProperties.load(FileInputStream(keystorePropertiesFile))
 }
 
 """
