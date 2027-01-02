@@ -14,7 +14,7 @@
     "catalog:import": "node tool/import-restaurants.mjs",
     "prisma:generate": "prisma generate",
     "prisma:migrate": "prisma migrate dev",
-    "prisma:deploy": "prisma migrate resolve --rolled-back 20260721090000_global_engagement || true; prisma migrate deploy",
+    "prisma:deploy": "prisma migrate resolve --rolled-back 20260808010000_global_monetization || true; prisma migrate deploy",
     "prisma:studio": "prisma studio",
     "prebuild": "mkdir -p prisma/migrations/20260701000000_baseline && (printf '%s\\n' 'DROP TABLE IF EXISTS \"PushDevice\" CASCADE;' && prisma migrate diff --from-empty --to-schema-datamodel prisma/schema.prisma --script) > prisma/migrations/20260701000000_baseline/migration.sql && printf '%s\\n' 'provider = \"postgresql\"' > prisma/migrations/migration_lock.toml"
   },
