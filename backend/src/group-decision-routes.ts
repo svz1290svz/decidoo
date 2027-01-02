@@ -155,7 +155,7 @@ export const registerGroupDecisionRoutes = async (app: FastifyInstance): Promise
     try { userId = userIdFromRequest(request); } catch { return reply.code(401).send({ error: 'AUTH_REQUIRED' }); }
     const group = await groupForMember(request.params.id, userId);
     if (!group) return reply.code(404).send({ error: 'GROUP_NOT_FOUND' });
-    if (group.status !== DecisionGroupStatus.OPEN) return reply.code(409).send({ error: 'GROUP_NOT_OPEN' });
+    if (group.status !== DecisionGroupStatus.OPEN || group.expiresAt <= new Date()) return reply.code(409).send({ error: 'GROUP_NOT_OPEN' });
     if (group.members.length < 2) return reply.code(409).send({ error: 'NEED_MORE_MEMBERS' });
     if (group.members.some((member) => !member.preference)) return reply.code(409).send({ error: 'ALL_PREFERENCES_REQUIRED' });
     const prefs = group.members.map((member) => member.preference!);
