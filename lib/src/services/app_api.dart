@@ -420,6 +420,8 @@ class AppApi {
       'latitude': latitude,
       'longitude': longitude,
     });
+    // Refresh the JWT after backend promotion to RESTAURANT_OWNER.
+    await controller.refreshSession();
   }
 
   Future<void> submitRestaurant(String id) async {
